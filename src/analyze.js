@@ -89,7 +89,7 @@ export function describe(values) {
 /**
  * Counts of each distinct non-null value, most frequent first (ties: first appearance).
  * Values are grouped by String(value), so 1 and "1" fall into the same row.
- * @returns {{rows: Array<{value:string,count:number,percent:number,ci:{low:object,high:object}}>, missing:number, percentCheck:object}}
+ * @returns {{rows: Array<{value:string,count:number,percent:number,ci:{low:object,high:object}}>, missing:number, percentCheck:object, countCheck:object}}
  */
 export function frequencies(values, confidence = 0.95) {
   const counts = new Map();
@@ -106,9 +106,12 @@ export function frequencies(values, confidence = 0.95) {
       const ci = proportionCI({ successes: count, n: total, confidence });
       return { value, count, percent: count / total * 100, ci: { low: ci.low, high: ci.high } };
     });
-  const percentCheck = checked(kahanSum(rows.map(r => r.percent)), 100,
-    { tol: 1e-9, method: 'sum of percents', checkMethod: 'expected 100' });
-  return { rows, missing, percentCheck };
+  const percentCheck = checked(kahanSum(rows.map(r => r.percent)), total > 0 ? 100 : 0,
+    { tol: 1e-9, method: 'sum of percents', checkMethod: total > 0 ? 'expected 100' : 'expected 0 (no values)' });
+  // Independent count: values.length - missing, vs the sum of the row counts.
+  const countCheck = checked(rows.reduce((s, r) => s + r.count, 0), values.length - missing,
+    { tol: 0, method: 'sum of row counts', checkMethod: 'values minus missing' });
+  return { rows, missing, percentCheck, countCheck };
 }
 
 function sortedLabels(set) {
@@ -141,7 +144,7 @@ export function crosstab(ds, rowCol, colCol) {
   return { rows, cols, counts, rowPercents, totalCheck: byRows === byCols && byRows === pairs.length };
 }
 
-/** Mean, sd and CI of `valueCol` per `groupCol` group (null groups excluded, groups ordered by first appearance). */
+/** Mean, sd and CI of `valueCol` per `groupCol` group (null groups excluded, groups in natural-sort order). */
 export function groupMeans(ds, groupCol, valueCol, confidence = 0.95) {
   const groups = new Map();
   for (const r of ds.rows) {

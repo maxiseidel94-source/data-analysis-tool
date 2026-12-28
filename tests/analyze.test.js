@@ -130,3 +130,12 @@ test('groupMeans single value group has no sd/ci', () => {
   assert.equal(r[0].mean.value, 3);
   assert.ok(r[1].ci);
 });
+test('frequencies checks are ok for normal, empty and all-null input', () => {
+  for (const v of [['a', 'b', 'a', null], [], [null, null]]) {
+    const f = frequencies(v);
+    assert.equal(f.percentCheck.ok, true, JSON.stringify(v));
+    assert.equal(f.countCheck.ok, true, JSON.stringify(v));
+  }
+  assert.equal(frequencies(['a', 'b', 'a', null]).countCheck.value, 3);
+  assert.equal(frequencies([null, null]).percentCheck.value, 0);
+});
