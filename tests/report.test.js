@@ -33,10 +33,20 @@ test('⚠ appears when ok:false', () => {
   assert.ok(!html.includes('✓ checked'));
 });
 
-test('numeric without Checked → not checked; text without Checked → no badge', () => {
+test('number without Checked → not checked; any string (even "12.5") → shown as-is, no badge', () => {
   const html = sectionHTML('T', [{ heading: 'H', rows: [['n', 42], ['s', '3,5x'], ['t', 'hello'], ['u', '12.5']] }], D);
   const n = (html.match(/not checked/g) || []).length;
-  assert.equal(n, 2); // 42 and '12.5'
+  assert.equal(n, 1); // only the real number 42; strings are text
+});
+test('text that looks like a number is never reformatted', async () => {
+  const { blocksHTML } = await import('../src/report.js');
+  const html = blocksHTML([{ heading: 'H', rows: [['code', '0x10'], ['zero', '007']],
+    table: { head: ['Answer', 'Count'], rows: [['007', 1], ['7', 2], ['0x10', 3], ['1e3', 4], [12.5, 5]] } }]);
+  assert.ok(html.includes('<th scope="row">007</th>') && html.includes('<th scope="row">7</th>'));
+  assert.ok(html.includes('<th scope="row">0x10</th>') && html.includes('<th scope="row">1e3</th>'));
+  assert.ok(html.includes('<th scope="row">12.5</th>'));
+  assert.ok(html.includes('<td>0x10</td>') && html.includes('<td>007</td>'));
+  assert.ok(!html.includes('>16<') && !html.includes('>1000<'));
 });
 
 test('section has date, tool name, title', () => {
@@ -112,6 +122,7 @@ test('badgeHTML follows the badge rule (full and compact)', async () => {
   assert.ok(badgeHTML(1, bad).includes('⚠ check disagrees'));
   assert.ok(badgeHTML(5).includes('not checked'));
   assert.equal(badgeHTML('text'), '');
+  assert.equal(badgeHTML('12.5'), '');
   assert.ok(badgeHTML(2, ok, { compact: true }).includes('✓'));
   assert.ok(badgeHTML(1, bad, { compact: true }).includes('⚠'));
 });

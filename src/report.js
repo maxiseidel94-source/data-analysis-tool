@@ -23,19 +23,24 @@ function today() { return new Date().toISOString().slice(0, 10); }
 function isCheckedObj(c) {
   return c && typeof c === 'object' && 'ok' in c && 'check' in c;
 }
+/** Only real numbers count as numbers; text such as "007" or "0x10" is shown exactly as given. */
 function isNumeric(v) {
-  if (typeof v === 'number') return true;
-  return typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v));
+  return typeof v === 'number';
 }
 
 function valueText(v) {
   if (typeof v === 'number') return formatNumber(v);
   if (v === null || v === undefined) return '–';
-  if (isNumeric(v)) return formatNumber(Number(v));
   return String(v);
 }
 
-/** The one badge rule: Checked → ✓/⚠ (with method and check value); plain number → "not checked"; text → nothing. */
+/** Row labels (answers, groups) are names, never reformatted: 7 and "007" must stay distinguishable. */
+function labelText(v) {
+  if (v === null || v === undefined) return '–';
+  return String(v);
+}
+
+/** The one badge rule: Checked → ✓/⚠ (with method and check value); plain number → "not checked"; text (even "12.5") → nothing. */
 export function badgeHTML(value, c, { compact = false } = {}) {
   if (isCheckedObj(c)) {
     const how = `${c.method || 'method 1'} vs ${c.checkMethod || 'method 2'}; check value ${formatNumber(c.check)}`;
@@ -69,7 +74,7 @@ function tableHTML(t) {
   const head = (t.head || []).map((h) => `<th scope="col">${escapeHTML(h)}</th>`).join('');
   const rows = (t.rows || []).map((r) => {
     const [first, ...rest] = r;
-    return `<tr><th scope="row">${escapeHTML(valueText(first))}</th>${rest.map(cellHTML).join('')}</tr>`;
+    return `<tr><th scope="row">${escapeHTML(labelText(first))}</th>${rest.map(cellHTML).join('')}</tr>`;
   }).join('');
   const plain = (t.rows || []).some((r) => r.slice(1).some((c) => !isCheckedObj(c) && isNumeric(c)));
   return `<div class="table-wrap"><table class="grid">` +
