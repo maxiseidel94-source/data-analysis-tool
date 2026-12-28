@@ -6,7 +6,7 @@ A guided tool that takes you through a small data project from start to finish: 
 
 You need **Python 3** on your computer (it is only used to show the tool in your browser). To check, open a terminal (Windows: Command Prompt) and type `python3 --version` (on Windows try `py --version`). If you see a version number starting with 3, you are ready. Otherwise install Python from https://www.python.org/.
 
-- **Linux / macOS:** double-click `start.sh`, or open a terminal in this folder and run `./start.sh`.
+- **Linux / macOS:** open a terminal in this folder and run `./start.sh` (double-clicking often opens a text editor instead). If it says permission denied, run `chmod +x start.sh` once.
 - **Windows:** double-click `start.bat`.
 
 Your browser opens at `http://127.0.0.1:8765/`. Keep the terminal window open while you work; close it (or press Ctrl+C) to stop the tool.
@@ -26,11 +26,11 @@ Every number is calculated **twice, by two different methods**, and the results 
 
 - **✓** – both methods agree. You can rely on the number.
 - **⚠** – the methods disagree. Do not use the number yet: re-check your inputs (a typo, a column read as the wrong type, an unusual value), try again, and if the warning stays, treat the result as unreliable.
-- **not checked** – no second calculation exists for this number (for example, a plain count you typed in). It is shown openly, never hidden.
+- **not checked** – no second calculation exists for this number (values the tool did not calculate a second way, for example a number you typed in or a simple count). It is shown openly, never hidden.
 
 ## How the double-checking works
 
-For each statistic the tool uses one method (usually a standard formula) and a second, independent route (for example a search that finds the smallest sample size meeting your target, or solving the same equation numerically). Whole numbers such as sample sizes must match exactly. Other numbers must agree to within a tiny tolerance (about one part in a billion, smaller than any rounding you would see). In addition, the tool's calculations were tested against SciPy, a widely used scientific library: `npm test` runs the unit tests with SciPy reference values, and `npm run verify` recomputes headline planning values with SciPy and compares them.
+For each statistic the tool uses one method (usually a standard formula) and a second, independent route (for example a search that finds the smallest sample size meeting your target, or solving the same equation numerically). Whole numbers such as sample sizes must match exactly. Other numbers must agree to within a tiny tolerance: at most about one part in a million, and much tighter (about one part in a billion) for most planning and summary calculations. In addition, the tool's calculations were tested against SciPy, a widely used scientific library: `npm test` runs the unit tests with SciPy reference values, and `npm run verify` recomputes headline planning values with SciPy and compares them.
 
 ## Privacy
 
@@ -49,7 +49,7 @@ No build step; plain ES modules. Requires Node 22+ for the tests.
 
 - `npm test` – unit tests (Node's built-in runner) for all pure modules in `src/`.
 - `npm run e2e` – end-to-end smoke test in Firefox via Playwright. First run `npm install` and `npx playwright install firefox`.
-- `npm run verify` – compares `src/planning.js` against SciPy (needs `python3` with SciPy; exits 1 on any mismatch).
+- `npm run verify` – compares `src/planning.js` against SciPy (needs `python3` with SciPy: `pip install scipy`; exits 1 on any mismatch).
 - `python3 scripts/make_reference.py` regenerates `tests/fixtures/reference.json`; `--planning` prints the SciPy planning values as JSON.
 
 Layout: `index.html`, `styles.css`; `src/*.js` pure logic (`check.js`, `distributions.js`, `planning.js`, `advisor.js`, `dataset.js`, `clean.js`, `process.js`, `analyze.js`, `report.js`, `help.js`, no DOM access); `src/app.js` and `src/ui/*.js` the interface; `vendor/` SheetJS; `tests/` unit tests, `tests/e2e/` browser test; `scripts/` reference/verification scripts; `start.sh`, `start.bat` launchers; `docs/` spec and plan.
