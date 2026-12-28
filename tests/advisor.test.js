@@ -39,3 +39,10 @@ test('missing answer → RangeError naming the question', () => {
   assert.throws(() => recommend(rest), (e) => e instanceof RangeError && e.message.includes(QUESTIONS.find(q => q.id === 'spread').text));
   assert.throws(() => recommend({}), RangeError);
 });
+test('invalid option value → RangeError naming question and allowed labels', () => {
+  for (const bad of ['maybe', 'Yes', 'medium', 1, true]) {
+    assert.throws(() => recommend(ans({ hasList: bad })),
+      (e) => e instanceof RangeError && e.message.includes(QUESTIONS[0].text) && e.message.includes('Yes') && e.message.includes('No'));
+  }
+  assert.throws(() => recommend(ans({ size: 'medium' })), RangeError);
+});

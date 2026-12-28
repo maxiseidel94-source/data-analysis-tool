@@ -62,6 +62,10 @@ export function recommend(answers) {
     if (a[q.id] === undefined || a[q.id] === null || a[q.id] === '') {
       throw new RangeError(`Please answer: ${q.text}`);
     }
+    if (!q.options.some(o => o.value === a[q.id])) {
+      const allowed = q.options.map(o => `"${o.label}"`).join(' or ');
+      throw new RangeError(`"${a[q.id]}" is not a valid answer to: ${q.text} Please choose ${allowed}.`);
+    }
   }
   const method = pick(a);
   const r = RESULTS[method];
