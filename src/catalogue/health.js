@@ -151,7 +151,7 @@ export default [
     researchQuestion: 'On how many days a week are people physically active, and who is least active?',
     standardQuestion: {
       wording: 'On how many of the last 7 days did you walk quickly, do sports or other physical activity for 30 minutes or longer?',
-      scale: 'WRITE IN NUMBER OF DAYS',
+      scale: 'Answer: a number (days)',
       survey: 'European Social Survey (ESS)',
       year: 'Round 11 (2023/24)',
       item: 'D4',

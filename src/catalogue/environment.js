@@ -200,7 +200,7 @@ export default [
       {
         name: 'Indicator: Greenhouse gas emissions',
         publisher: 'Umweltbundesamt (German Environment Agency)',
-        url: 'https://www.umweltbundesamt.de/en/data/environmental-indicators/indicator-greenhouse-gas-emissions',
+        url: 'https://www.umweltbundesamt.de/en/indicator-greenhouse-gas-emissions',
         coverage: 'Germany, 1990–2025 (data as Excel file)',
         access: 'free',
       },
@@ -228,7 +228,7 @@ export default [
       {
         name: 'Indicator: Share of renewables in gross final energy consumption',
         publisher: 'Umweltbundesamt (German Environment Agency)',
-        url: 'https://www.umweltbundesamt.de/en/data/environmental-indicators/indicator-renewable-energy',
+        url: 'https://www.umweltbundesamt.de/en/indicator-share-of-renewables-in-gross-final-energy',
         coverage: 'Germany (data as Excel file)',
         access: 'free',
       },

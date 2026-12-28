@@ -95,7 +95,7 @@ export default [
     researchQuestion: 'How many hours a week do people really work, and how does this differ between women and men or between jobs?',
     standardQuestion: {
       wording: 'Regardless of your basic or contracted hours, how many hours {do/did} you normally work a week (in your main job), including any paid or unpaid overtime.',
-      scale: 'TYPE IN HOURS',
+      scale: 'Answer: a number (hours)',
       survey: 'European Social Survey (ESS)',
       year: 'Round 11 (2023/24)',
       item: 'F30',
