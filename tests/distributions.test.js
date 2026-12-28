@@ -30,7 +30,7 @@ test('zFor / tFor', () => {
 });
 test('quantiles are inverse of cdf and symmetric', () => {
   for (const p of [1e-8, 0.001, 0.03, 0.3, 0.7, 0.97, 0.999]) {
-    close(normalQuantile(p), -normalQuantile(1 - p), 1e-12);
+    close(normalQuantile(p), -normalQuantile(1 - p), 1e-7) // 1-p loses digits for tiny p;
     close(normalCdf(normalQuantile(p)), p, 1e-12);
     for (const df of [1, 2, 7, 60]) close(tCdf(tQuantile(p, df), df), p, 1e-10);
   }
