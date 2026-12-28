@@ -79,3 +79,22 @@ test('fromWorkbook', () => {
   assert.deepEqual(ds.rows.map(r => r.Score), [1.5, null, 3]);
   assert.equal(ds.types.Score, 'number');
 });
+
+import { parseCSVReport } from '../src/dataset.js';
+test('mid-field quote is literal and does not swallow rows', () => {
+  assert.deepEqual(parseCSV('a,b\n12" pipe,3\nx,4\n'), [['a', 'b'], ['12" pipe', '3'], ['x', '4']]);
+  assert.deepEqual(parseCSV('a;b;c\n12" pipe;3,5;4\n'), [['a', 'b', 'c'], ['12" pipe', '3,5', '4']]);
+});
+test('unterminated quote gives a warning', () => {
+  const r = parseCSVReport('a,b\n"x,1\n2,3\n');
+  assert.equal(r.warnings.length, 1);
+  assert.match(r.warnings[0], /row 2 is never closed/);
+  assert.deepEqual(parseCSVReport('a,b\n"x",1\n').warnings, []);
+});
+test('ragged rows keep extra cells as Column N and warn', () => {
+  const r = parseCSVReport('a,b\n1,2,3\n4,5\n');
+  assert.match(r.warnings[0], /Row 2 has more values/);
+  const ds = fromRows(r.rows);
+  assert.deepEqual(ds.columns, ['a', 'b', 'Column 3']);
+  assert.deepEqual(ds.rows, [{ a: 1, b: 2, 'Column 3': 3 }, { a: 4, b: 5, 'Column 3': null }]);
+});

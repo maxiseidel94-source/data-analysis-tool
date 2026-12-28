@@ -4,31 +4,36 @@
 const MISSING = new Set(['', 'n/a', 'na', '-', '.', 'null']);
 const isMissing = s => MISSING.has(String(s ?? '').trim().toLowerCase());
 
-/** RFC 4180 parser; strips BOM; auto-detects , ; or tab from the first line (outside quotes). */
-export function parseCSV(text) {
-  if (text == null) return [];
+/**
+ * RFC 4180 parser; strips BOM; auto-detects , ; or tab from the first line (outside quotes).
+ * A `"` opens a quoted field only at the very start of a field; elsewhere it is a literal character.
+ * Returns { rows, warnings } with plain-language warnings about malformed input.
+ */
+export function parseCSVReport(text) {
+  const warnings = [];
+  if (text == null) return { rows: [], warnings };
   text = String(text);
   if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
-  if (text === '') return [];
+  if (text === '') return { rows: [], warnings };
 
   const counts = { ',': 0, ';': 0, '\t': 0 };
-  let q = false;
+  let q = false, start = true;
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
-    if (c === '"') q = !q;
-    else if (!q && (c === '\n' || c === '\r')) break;
-    else if (!q && c in counts) counts[c]++;
+    if (q) { if (c === '"') { if (text[i + 1] === '"') i++; else q = false; } continue; }
+    if (c === '\n' || c === '\r') break;
+    if (c === '"' && start) { q = true; start = false; continue; }
+    if (c in counts) { counts[c]++; start = true; } else start = false;
   }
   let delim = ',';
   for (const d of [';', '\t']) if (counts[d] > counts[delim]) delim = d;
 
   const table = [];
-  let row = [], field = '', inQ = false, any = false;
+  let row = [], field = '', inQ = false, any = false, atStart = true, quoteRow = 0;
   const endRow = () => {
     row.push(field); field = '';
-    // skip fully blank lines
-    if (!(row.length === 1 && row[0] === '' && !any)) table.push(row);
-    row = []; any = false;
+    if (!(row.length === 1 && row[0] === '' && !any)) table.push(row); // skip fully blank lines
+    row = []; any = false; atStart = true;
   };
   for (let i = 0; i < text.length; i++) {
     const c = text[i];
@@ -36,15 +41,24 @@ export function parseCSV(text) {
       if (c === '"') {
         if (text[i + 1] === '"') { field += '"'; i++; } else inQ = false;
       } else field += c;
-    } else if (c === '"') { inQ = true; any = true; }
-    else if (c === delim) { row.push(field); field = ''; any = true; }
+    } else if (c === '"' && atStart) { inQ = true; any = true; atStart = false; quoteRow = table.length + 1; }
+    else if (c === delim) { row.push(field); field = ''; any = true; atStart = true; }
     else if (c === '\r') { if (text[i + 1] === '\n') i++; endRow(); }
     else if (c === '\n') endRow();
-    else { field += c; any = true; }
+    else { field += c; any = true; atStart = false; }
   }
   if (field !== '' || row.length || any) endRow();
-  return table;
+  if (inQ) warnings.push(`A quotation mark that starts on row ${quoteRow} is never closed, so everything after it was read as one value. Check the file around row ${quoteRow}.`);
+  if (table.length) {
+    const w = table[0].length;
+    table.forEach((r, i) => {
+      if (i > 0 && r.length > w) warnings.push(`Row ${i + 1} has more values than there are column names; extra columns were added.`);
+    });
+  }
+  return { rows: table, warnings };
 }
+
+export function parseCSV(text) { return parseCSVReport(text).rows; }
 
 /**
  * Parse a number from text. Returns number, null (missing token) or NaN (not a number).
@@ -98,7 +112,9 @@ export function detectType(values) {
 export function fromRows(table) {
   if (!table || !table.length) return { columns: [], rows: [], types: {} };
   const used = new Set();
-  const columns = table[0].map((h, i) => {
+  const width = Math.max(...table.map(r => r.length));
+  const headerRow = Array.from({ length: width }, (_, i) => table[0][i]);
+  const columns = headerRow.map((h, i) => {
     const base = String(h ?? '').trim() || `Column ${i + 1}`;
     let name = base, k = 2;
     while (used.has(name)) name = `${base} (${k++})`;
