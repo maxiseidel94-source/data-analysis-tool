@@ -54,3 +54,7 @@ No build step; plain ES modules. Requires Node 22+ for the tests.
 - `python3 scripts/make_reference.py` regenerates `tests/fixtures/reference.json`; `--planning` prints the SciPy planning values as JSON.
 
 Layout: `index.html`, `styles.css`; `src/*.js` pure logic (`check.js`, `distributions.js`, `planning.js`, `advisor.js`, `dataset.js`, `clean.js`, `process.js`, `analyze.js`, `report.js`, `help.js`, no DOM access); `src/app.js` and `src/ui/*.js` the interface; `vendor/` SheetJS; `tests/` unit tests, `tests/e2e/` browser test; `scripts/` reference/verification scripts; `start.sh`, `start.bat` launchers; `docs/` spec and plan.
+
+## License
+
+MIT — see [LICENSE](LICENSE). The bundled Excel reader (SheetJS, `vendor/xlsx.full.min.js`) is licensed under Apache-2.0; see `vendor/README.md`.
