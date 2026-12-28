@@ -29,7 +29,7 @@ function topicCard(ctx, t) {
     h('thead', {}, h('tr', {}, ['Variable', 'Type', 'Note'].map((x) => h('th', { scope: 'col' }, x)))),
     h('tbody', {}, t.variables.map((v) => h('tr', {}, h('td', {}, v.name), h('td', {}, v.type), h('td', {}, v.note || ''))))));
   return h('section', { class: 'card topic-card', id: 'topic-card', 'aria-label': `Topic: ${t.title}` },
-    h('h2', {}, t.title),
+    h('h2', { tabindex: '-1', id: 'topic-card-title' }, t.title),
     h('p', { class: 'muted' }, `Area: ${area ? area.label : t.area}`),
     h('p', {}, h('strong', {}, 'Research question: '), t.researchQuestion),
     heading(3, 'Standardised question', 'standardised question'), std,
@@ -74,7 +74,7 @@ export function render(ctx) {
       h('ul', { class: 'topic-list' }, found.map((t) => h('li', {},
         h('button', {
           type: 'button', id: `topic-${t.id}`, class: 'topic-btn', 'aria-pressed': String(remembered('topic-view', null) === t.id),
-          onclick: () => { remember('topic-view', t.id); fill(); showCard(); document.getElementById('topic-card')?.scrollIntoView?.({ block: 'nearest' }); },
+          onclick: () => { remember('topic-view', t.id); fill(); showCard(); document.getElementById('topic-card-title')?.focus(); },
         }, h('strong', {}, t.title), h('span', { class: 'muted' }, ` — ${t.researchQuestion}`))))));
   };
 
@@ -85,7 +85,7 @@ export function render(ctx) {
       fill();
     }, { id: `area-${a.id}`, class: 'secondary', 'aria-pressed': 'false' }));
   }
-  const search = field({ id: 'topic-search', label: 'Search all topics', inputmode: 'text', hint: 'For example "health", "Wohnen" or "income".', cls: 'topic-search' });
+  const search = field({ id: 'topic-search', label: 'Search all topics', inputmode: 'text', hint: 'For example "health", "housing" or "income". Topics are written in English.', cls: 'topic-search' });
   search.querySelector('input').addEventListener('input', (e) => { remember('topic-search', e.target.value); fill(); });
 
   const current = ctx.state.topic ? getTopic(ctx.state.topic) : null;
@@ -106,4 +106,15 @@ export function section(ctx) {
 
 export function status(ctx) {
   return ctx.state.topic ? 'done' : 'optional';
+}
+
+/** Shown at the top of Plan and Analyse when a topic is chosen; null otherwise. */
+export function topicBanner(ctx) {
+  const t = ctx.state.topic ? getTopic(ctx.state.topic) : null;
+  if (!t) return null;
+  return h('section', { class: 'card topic-banner', id: 'topic-banner', 'aria-label': 'Chosen topic' },
+    h('p', {}, h('strong', {}, `Your topic: ${t.title}`)),
+    h('p', {}, t.researchQuestion),
+    h('p', { class: 'muted' }, `Suggested: ${t.analyses.map((a) => ANALYSES[a.id]).join(' · ')}`),
+    button('Change', () => ctx.go('topic'), { id: 'topic-change', class: 'link' }));
 }

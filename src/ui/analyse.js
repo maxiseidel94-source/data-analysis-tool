@@ -3,6 +3,7 @@ import { describe, frequencies, crosstab, groupMeans } from '../analyze.js';
 import { formatNumber } from '../report.js';
 import { checked } from '../check.js';
 import { h, info, field, button, attempt, formError, showBlocks, value, scaleChecked } from './dom.js';
+import { topicBanner } from './topics.js';
 
 export const TITLE = 'Analyse your data';
 export const LEAD = 'Pick a column to summarise it, or two columns to compare them. Every result is kept for the report.';
@@ -178,7 +179,7 @@ export function render(ctx) {
     }), { id: 'an-means', class: 'primary' }) : null,
     formError('two-form'));
   const results = [...ctx.state.analysisResults.entries()].reverse();
-  return h('div', { class: 'cards' }, one, two,
+  return h('div', { class: 'cards' }, topicBanner(ctx), one, two,
     h('h2', { class: 'results-title' }, results.length ? `Results (${results.length}, newest first)` : 'Results will appear here'),
     h('div', { id: 'an-results' }, results.map(([k, b]) => resultCard(ctx, k, b))));
 }

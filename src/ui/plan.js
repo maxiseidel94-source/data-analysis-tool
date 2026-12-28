@@ -8,6 +8,7 @@ import {
   scaleChecked, button, remembered, remember, value, FieldError,
 } from './dom.js';
 import { formatNumber } from '../report.js';
+import { topicBanner } from './topics.js';
 
 export const TITLE = 'Plan your study';
 export const LEAD = 'Work out how many people you need and how to find them. The usual settings are already filled in.';
@@ -381,7 +382,7 @@ export function render(ctx) {
       res.append(h('p', { class: 'muted' }, `Last recommendation: ${old[0].rows[0][1]}`));
     }
   }
-  return h('div', {}, list, ...Object.values(panels));
+  return h('div', {}, topicBanner(ctx), list, ...Object.values(panels));
 }
 
 export function section(ctx) {

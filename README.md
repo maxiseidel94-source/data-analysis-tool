@@ -20,6 +20,23 @@ Your browser opens at `http://127.0.0.1:8765/`. Keep the terminal window open wh
 5. **Analyse** – Summaries, frequency tables, cross-tabulations and group comparisons, with confidence ranges.
 6. **Report** – Add your own conclusions and open the full report to print or save as PDF, or download it as an HTML file. Each step also has its own export button for just that section.
 
+## Find a topic (optional first step)
+
+If you are not sure what to study, the **Topic** step comes first (it is not numbered and you can skip it). Pick one of seven subject areas or search all topics, then open a topic card. A card contains:
+
+- a **research question** in plain words;
+- a **standardised question**: wording from a published survey, with its answer scale and a link to the questionnaire. Where no suitable survey question exists, the card says so and points to official statistics instead;
+- the **variables you need**, the **analyses** the tool suggests (named like the buttons in the Analyse step), and **2–3 data sources** with publisher, coverage and whether access is free, needs registration or is on request.
+
+"Use this topic" keeps the topic in the Plan and Analyse steps (a banner with a "Change" button) and adds a "Topic and question" section at the start of the full report. "Plan my own survey" also opens the Plan step with the usual sample size settings. "Clear topic" removes everything again; without a topic, all steps and the report work exactly as before.
+
+Good to know:
+
+- **The wording is copied** from official questionnaires, mostly European Social Survey (ESS) Round 11, some Round 5 and Round 8. The German wording comes from the German ESS Round 11 questionnaire published on ESS ERIC's release storage. It is never paraphrased or translated by this tool.
+- **"Last checked"** is the date the link was last confirmed to work by `npm run check-links`. It does not prove that the page content is unchanged.
+- The topic texts and the search are in **English**; German appears only in the copied German question wording.
+- **Links open the publisher's website in your browser.** That is the only time the tool goes online, and only when you click a link. The tool itself makes no network requests.
+
 ## What ✓ and ⚠ mean
 
 Key numbers are calculated **twice, by two different methods**, and the results are compared.
@@ -51,9 +68,10 @@ No build step; plain ES modules. Requires Node 22+ for the tests.
 - `npm test` – unit tests (Node's built-in runner) for all pure modules in `src/`.
 - `npm run e2e` – end-to-end smoke test in Firefox via Playwright. First run `npm install` and `npx playwright install firefox`.
 - `npm run verify` – compares `src/planning.js` against SciPy (needs `python3` with SciPy: `pip install scipy`; exits 1 on any mismatch).
+- `npm run check-links [-- --write]` – opens every topic source link (needs internet; the only command that does) and reports links that fail or lead to another site. With `--write` it stores the date of each working link in `src/catalogue/verified.js`, which is the "Last checked" date shown on topic cards. Links reported as "CHECK BY HAND" must be opened and judged by a person.
 - `python3 scripts/make_reference.py` regenerates `tests/fixtures/reference.json`; `--planning` prints the SciPy planning values as JSON.
 
-Layout: `index.html`, `styles.css`; `src/*.js` pure logic (`check.js`, `distributions.js`, `planning.js`, `advisor.js`, `dataset.js`, `clean.js`, `process.js`, `analyze.js`, `report.js`, `help.js`, no DOM access); `src/app.js` and `src/ui/*.js` the interface; `vendor/` SheetJS; `tests/` unit tests, `tests/e2e/` browser test; `scripts/` reference/verification scripts; `start.sh`, `start.bat` launchers; `docs/` spec and plan.
+Layout: `index.html`, `styles.css`; `src/*.js` pure logic (`check.js`, `distributions.js`, `planning.js`, `advisor.js`, `dataset.js`, `clean.js`, `process.js`, `analyze.js`, `report.js`, `help.js`, no DOM access); `src/topics.js` and `src/catalogue/*.js` the topic catalogue (pure data and search);  `src/app.js` and `src/ui/*.js` the interface; `vendor/` SheetJS; `tests/` unit tests, `tests/e2e/` browser test; `scripts/` reference/verification scripts; `start.sh`, `start.bat` launchers; `docs/` spec and plan.
 
 ## License
 

@@ -54,7 +54,71 @@ const go = async (id) => {
 
 await page.goto(base);
 await page.waitForFunction(() => window.__appStarted === true);
-await go('plan'); // the app opens on the optional Topic step
+
+// ---- Topic step (opens first) ----
+const bannerOf = () => page.locator('#topic-banner').count();
+const fullReportHtml = async () => {
+  await go('report');
+  const [popup] = await Promise.all([context.waitForEvent('page'), page.click('#report-open')]);
+  await popup.waitForLoadState();
+  const html = await popup.content();
+  await popup.close();
+  return html;
+};
+await step('Topic: no topic chosen → 7 areas, no banner in Plan, no section in the report', async () => {
+  assert.equal(await page.locator('#area-list button').count(), 7);
+  assert.match(await text('#nav-topic'), /optional/);
+  await go('plan');
+  assert.equal(await bannerOf(), 0);
+  assert.ok(!(await fullReportHtml()).includes('Topic and question'));
+  await go('topic');
+});
+await step('Topic: search finds topics, "No topics match" for nonsense, never errors', async () => {
+  await page.fill('#topic-search', 'LEBEN');
+  assert.ok(await page.locator('#topic-list .topic-btn').count() >= 1);
+  await page.fill('#topic-search', 'zzzz');
+  assert.match(await text('#topic-none'), /No topics match/);
+  await page.fill('#topic-search', 'über');
+  await page.fill('#topic-search', 'Gesundheit');
+  assert.ok(await page.locator('#topic-list').isVisible());
+  await page.fill('#topic-search', 'income');
+  assert.ok(await page.locator('#topic-list .topic-btn').count() >= 1);
+  const hint = await text('#topic-search-hint');
+  assert.ok(!/Wohnen/.test(hint));
+  for (const w of hint.match(/"([^"]+)"/g).map((x) => x.slice(1, -1))) {
+    await page.fill('#topic-search', w);
+    assert.ok(await page.locator('#topic-list .topic-btn').count() >= 1, `hint word "${w}" finds topics`);
+  }
+  await page.fill('#topic-search', '');
+});
+await step('Topic: card shows 2–3 safe source links; "Plan my own survey" opens Plan with defaults and banner', async () => {
+  await page.click('#area-list button >> nth=0');
+  await page.click('#topic-list .topic-btn >> nth=0');
+  const links = page.locator('#topic-card .sources a');
+  const n = await links.count();
+  assert.ok(n >= 2 && n <= 3, `sources: ${n}`);
+  for (let i = 0; i < n; i++) {
+    assert.equal(await links.nth(i).getAttribute('target'), '_blank');
+    assert.match(await links.nth(i).getAttribute('rel'), /noopener/);
+    assert.match(await links.nth(i).getAttribute('href'), /^https:/);
+  }
+  assert.match(await text('#topic-card'), /Last checked/);
+  assert.match(await page.locator('#topic-card').innerText(), /Research question/);
+  assert.equal(await page.evaluate(() => document.activeElement.closest('#topic-card') ? 'card' : document.activeElement.id), 'card', 'focus moves to the card when a topic is picked');
+  assert.deepEqual(await missingTerms(), []);
+  await shot('0-topic');
+  await page.click('#plan-survey');
+  await page.waitForSelector('#step-title');
+  assert.match(await text('#step-title'), /Plan your study/);
+  assert.equal(await page.getAttribute('#tab-sample', 'aria-selected'), 'true');
+  assert.equal(await page.inputValue('#ss-margin'), '5');
+  assert.equal(await page.inputValue('#ss-p'), '50');
+  assert.ok(await page.isVisible('#topic-banner'));
+  assert.match(await text('#topic-banner'), /Your topic:/);
+  assert.match(await text('#topic-banner'), /Suggested:/);
+  await shot('0-plan-banner');
+});
+await go('plan');
 
 await step('Plan: sample size with defaults is 385, checked', async () => {
   await page.click('#ss-calc');
@@ -292,6 +356,36 @@ await step('Analyse results are recalculated after the data changes (no stale nu
   await page.click('#nav-process'); await page.click('#undo');
   await go('analyse');
   assert.match(await text('#an-results'), /Summary of “Einkommen”/);
+});
+
+let firstBanner = '';
+await step('Topic: Analyse shows the banner; changing the topic changes only the banner', async () => {
+  await go('analyse');
+  assert.ok(await page.isVisible('#topic-banner'));
+  firstBanner = await text('#topic-banner');
+  const resultsBefore = await page.locator('#an-results > *').count();
+  assert.ok(resultsBefore >= 1);
+  await page.click('#topic-banner button');
+  await page.waitForSelector('#topic-list');
+  await page.click('#topic-list .topic-btn >> nth=1');
+  await page.click('#use-topic');
+  await go('analyse');
+  const second = await text('#topic-banner');
+  assert.notEqual(second, firstBanner);
+  assert.equal(await page.locator('#an-results > *').count(), resultsBefore, 'analyses untouched');
+  await shot('5-analyse-banner');
+});
+await step('Topic: report has "Topic and question" first; clearing removes banner and section', async () => {
+  const html = await fullReportHtml();
+  const i = html.indexOf('Topic and question');
+  assert.ok(i >= 0 && i < html.indexOf('1 · Plan your study'), 'Topic section comes first');
+  await go('topic');
+  await page.click('#clear-topic');
+  await go('plan');
+  assert.equal(await bannerOf(), 0);
+  await go('analyse');
+  assert.equal(await bannerOf(), 0);
+  assert.ok(!(await fullReportHtml()).includes('Topic and question'));
 });
 
 await step('Navigation status dots', async () => {
