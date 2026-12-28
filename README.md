@@ -1,6 +1,6 @@
 # Data Analysis Tool
 
-A guided tool that takes you through a small data project from start to finish: planning how much data you need, loading it, cleaning it, preparing it, analysing it and writing a report. It is made for people who are not statisticians. Every technical term has a small **i** button that explains it in plain words, and every number is double-checked.
+A guided tool that takes you through a small data project from start to finish: planning how much data you need, loading it, cleaning it, preparing it, analysing it and writing a report. It is made for people who are not statisticians. Every technical term has a small **i** button that explains it in plain words, and key numbers are calculated twice, by two different methods, so you can see whether they agree.
 
 ## Starting the tool
 
@@ -22,9 +22,9 @@ Your browser opens at `http://127.0.0.1:8765/`. Keep the terminal window open wh
 
 ## What ✓ and ⚠ mean
 
-Every number is calculated **twice, by two different methods**, and the results are compared.
+Key numbers are calculated **twice, by two different methods**, and the results are compared.
 
-- **✓** – both methods agree. You can rely on the number.
+- **✓** – the two calculations agree. It does not check whether the data itself is right – check your data in the Clean step.
 - **⚠** – the methods disagree. Do not use the number yet: re-check your inputs (a typo, a column read as the wrong type, an unusual value), try again, and if the warning stays, treat the result as unreliable.
 - **not checked** – no second calculation exists for this number (values the tool did not calculate a second way, for example a number you typed in or a simple count). It is shown openly, never hidden.
 

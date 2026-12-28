@@ -143,8 +143,8 @@ export function sectionHTML(title, blocks, { date } = {}) {
 }
 
 const INTRO = `<div class="intro"><h2>How to read this report</h2>
-<p>Every number in this tool is calculated twice, in two different ways.</p>
-<ul><li><b>✓ checked</b> – both calculations gave the same answer, so the number can be trusted.</li>
+<p>Key numbers are calculated twice, by two different methods.</p>
+<ul><li><b>✓ checked</b> – the two calculations agree. It does not check whether the data itself is right – check your data in the Clean step.</li>
 <li><b>⚠ check disagrees</b> – the two calculations differ. Treat the number with caution and verify it.</li>
 <li><b>not checked</b> – no second calculation was made for this number.</li></ul></div>`;
 
