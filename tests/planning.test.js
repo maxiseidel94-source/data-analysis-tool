@@ -72,6 +72,23 @@ test('allocate', () => {
   assert.deepEqual(e.allocations.map(a => a.n), [5, 5]);
   assert.equal(e.check.sumOk, true);
 });
+test('allocate warns when a group gets more people than it has', () => {
+  const e = allocate({ total: 100, groups: [{ name: 'A', size: 10 }, { name: 'B', size: 1000 }], method: 'equal' });
+  assert.deepEqual(e.allocations.map(a => a.n), [50, 50]);
+  assert.deepEqual(e.allocations.map(a => a.fits), [false, true]);
+  assert.equal(e.warnings.length, 1);
+  assert.equal(e.warnings[0], 'Group "A" only has 10 people but 50 were assigned – ask everyone in that group (census) and spread the rest over the other groups.');
+  const ok = allocate({ total: 100, groups: [{ name: 'A', size: 500 }, { name: 'B', size: 300 }] });
+  assert.deepEqual(ok.warnings, []);
+  assert.ok(ok.allocations.every(a => a.fits));
+  const p = allocate({ total: 10, groups: [{ name: 'x', size: 2 }, { name: 'y', size: 3 }] });
+  assert.equal(p.warnings.length, 2);
+  // equal allocation without known sizes: nothing to compare against, no warnings
+  const u = allocate({ total: 10, groups: [{ name: 'a' }, { name: 'b', size: null }], method: 'equal' });
+  assert.deepEqual(u.allocations.map(a => a.n), [5, 5]);
+  assert.deepEqual(u.warnings, []);
+  assert.throws(() => allocate({ total: 10, groups: [{ name: 'a' }] }), RangeError);
+});
 test('adjustForResponse', () => {
   assert.equal(adjustForResponse(385, 0.4), 963);
   assert.equal(adjustForResponse(100, 1), 100);

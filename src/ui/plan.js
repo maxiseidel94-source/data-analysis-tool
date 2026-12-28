@@ -238,18 +238,24 @@ function groupsTab(ctx) {
     for (let i = 0; i < count(); i++) {
       const name = value(`grp-name-${i}`).trim() || `Group ${i + 1}`;
       const size = method === 'equal'
-        ? (readNumber(`grp-size-${i}`, { label: `Size of ${name}`, optional: true, min: 0, minExclusive: true }) ?? 1)
+        ? readNumber(`grp-size-${i}`, { label: `Size of ${name}`, optional: true, min: 0, minExclusive: true })
         : readNumber(`grp-size-${i}`, { label: `Number of people in ${name}`, min: 0, minExclusive: true });
       groups.push({ name, size });
     }
     const r = allocate({ total, groups, method });
     const sum = r.allocations.reduce((s, a) => s + a.n, 0);
-    const blocks = [{
+    const blocks = [...(r.warnings.length ? [{
+      heading: '⚠ Some groups do not have enough people',
+      note: r.warnings.join('\n'),
+    }] : []), {
       heading: `Group sizes (${method === 'equal' ? 'equal' : 'proportional'} allocation)`,
       rows: [
-        ...r.allocations.map((a) => [a.name, a.n, {
+        ...r.allocations.map((a) => [a.name, a.n, a.fits ? {
           value: a.n, check: a.exact, ok: r.check.withinOne,
           method: 'rounded group size', checkMethod: 'exact share (rounded value must be within 1)',
+        } : {
+          value: a.n, check: a.size, ok: false,
+          method: 'people assigned to this group', checkMethod: 'people in the group (cannot be fewer than assigned)',
         }]),
         ['All groups together', sum, {
           value: sum, check: total, ok: r.check.sumOk,

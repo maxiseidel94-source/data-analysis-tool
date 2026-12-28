@@ -142,11 +142,19 @@ export function meanCI({ mean, sd, n, confidence = 0.95 } = {}) {
   };
 }
 
+/**
+ * Share `total` over groups (largest-remainder rounding). With known group sizes, `warnings` (plain language)
+ * names every group that would get more people than it has; such allocations have `fits: false`.
+ */
 export function allocate({ total, groups, method = 'proportional' } = {}) {
   need(isInt(total) && total >= 1, 'Total sample size must be a whole number of at least 1.');
   need(Array.isArray(groups) && groups.length >= 1, 'Provide at least one group.');
   need(method === 'proportional' || method === 'equal', 'Method must be "proportional" or "equal".');
-  for (const g of groups) need(isNum(g.size) && g.size > 0, 'Every group needs a size greater than 0.');
+  const known = (g) => g.size !== undefined && g.size !== null;
+  for (const g of groups) {
+    if (method === 'equal' && !known(g)) continue; // equal shares do not need group sizes
+    need(isNum(g.size) && g.size > 0, 'Every group needs a size greater than 0.');
+  }
   const weights = method === 'equal' ? groups.map(() => 1) : groups.map((g) => g.size);
   const wsum = weights.reduce((a, b) => a + b, 0);
   const exact = weights.map((w) => total * w / wsum);
@@ -155,9 +163,12 @@ export function allocate({ total, groups, method = 'proportional' } = {}) {
   const order = exact.map((e, i) => [e - Math.floor(e), i])
     .sort((a, b) => (b[0] - a[0]) || (a[1] - b[1]));
   for (let k = 0; left > 0; k++, left--) n[order[k % order.length][1]]++;
-  const allocations = groups.map((g, i) => ({ name: g.name, n: n[i], exact: exact[i] }));
+  const allocations = groups.map((g, i) => ({ name: g.name, n: n[i], exact: exact[i], size: known(g) ? g.size : null, fits: !known(g) || n[i] <= g.size }));
+  const warnings = allocations.filter((a) => !a.fits).map((a) =>
+    `Group "${a.name}" only has ${a.size} ${a.size === 1 ? 'person' : 'people'} but ${a.n} were assigned – ask everyone in that group (census) and spread the rest over the other groups.`);
   return {
     allocations,
+    warnings,
     check: {
       sumOk: n.reduce((a, b) => a + b, 0) === total,
       withinOne: allocations.every((a) => Math.abs(a.n - a.exact) < 1),
