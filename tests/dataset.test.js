@@ -98,3 +98,52 @@ test('ragged rows keep extra cells as Column N and warn', () => {
   assert.deepEqual(ds.columns, ['a', 'b', 'Column 3']);
   assert.deepEqual(ds.rows, [{ a: 1, b: 2, 'Column 3': 3 }, { a: 4, b: 5, 'Column 3': null }]);
 });
+
+import { fromRowsReport } from '../src/dataset.js';
+test('fromWorkbook reads cell values, not display formats', () => {
+  const ws = XLSX.utils.aoa_to_sheet([['Betrag', 'Anteil', 'Datum', 'Ja'], [1234, 0.125, 45306, true], [56789, 0.5, 45307, false]]);
+  ws.A2.z = '#,##0'; ws.A3.z = '#,##0'; ws.B2.z = '0%'; ws.B3.z = '0%'; ws.C2.z = 'm/d/yy'; ws.C3.z = 'dd.mm.yyyy';
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'S1');
+  const ds = fromWorkbook(XLSX, XLSX.write(wb, { type: 'array', bookType: 'xlsx' }));
+  assert.deepEqual(ds.rows.map(r => r.Betrag), [1234, 56789]);
+  assert.deepEqual(ds.rows.map(r => r.Anteil), [0.125, 0.5]);
+  assert.deepEqual(ds.rows.map(r => r.Datum), ['2024-01-15', '2024-01-16']);
+  assert.equal(ds.types.Datum, 'date');
+  assert.equal(ds.types.Betrag, 'number');
+  assert.deepEqual(ds.rows.map(r => r.Ja), ['TRUE', 'FALSE']);
+});
+test('number convention decided per column: German thousands dots + decimal comma', () => {
+  const r = fromRowsReport([['Betrag'], ['850'], ['1.234'], ['2.500'], ['12,5'], ['1.234.567']]);
+  assert.deepEqual(r.dataset.rows.map(x => x.Betrag), [850, 1234, 2500, 12.5, 1234567]);
+  assert.deepEqual(r.warnings, []);
+});
+test('number convention decided per column: English thousands commas + decimal dot', () => {
+  const r = fromRowsReport([['Amount'], ['850'], ['1,234'], ['2,500.50'], ['12.5'], ['1,234,567']]);
+  assert.deepEqual(r.dataset.rows.map(x => x.Amount), [850, 1234, 2500.5, 12.5, 1234567]);
+  assert.deepEqual(r.warnings, []);
+});
+test('ambiguous separators keep the old reading and warn', () => {
+  const r = fromRowsReport([['Wert'], ['850'], ['1.234'], ['2.500']]);
+  assert.deepEqual(r.dataset.rows.map(x => x.Wert), [850, 1.234, 2.5]);
+  assert.equal(r.warnings.length, 1);
+  assert.match(r.warnings[0], /Column "Wert": is 1\.234 one thousand two hundred thirty-four, or one point two three four\? Check a few values\./);
+  assert.deepEqual(fromRows([['Wert'], ['850'], ['1.234']]).rows.map(x => x.Wert), [850, 1.234]);
+});
+test('a column mixing decimal commas and decimal points is read per value and warns', () => {
+  const r = fromRowsReport([['x'], ['1,5'], ['2,25'], ['1.5'], ['4']]);
+  assert.deepEqual(r.dataset.rows.map(x => x.x), [1.5, 2.25, 1.5, 4]);
+  assert.equal(r.warnings.length, 1);
+  assert.match(r.warnings[0], /Column "x": some values use a decimal comma/);
+});
+test('text columns produce no number warnings', () => {
+  assert.deepEqual(fromRowsReport([['t'], ['a'], ['b'], ['1.234']]).warnings, []);
+});
+test('values with a leading zero (postcodes, codes) stay text', () => {
+  assert.equal(detectType(['01067', '80331', '10115']), 'text');
+  assert.equal(detectType(['007', '7']), 'text');
+  assert.equal(detectType(['0,5', '1,5']), 'number');
+  assert.equal(detectType(['0', '10']), 'number');
+  const ds = fromRows([['PLZ'], ['01067'], ['80331']]);
+  assert.deepEqual(ds.rows.map(r => r.PLZ), ['01067', '80331']);
+});

@@ -1,5 +1,5 @@
 // Step 2 · Collect: load CSV/Excel or pasted data, preview, adjust column types.
-import { parseCSVReport, fromRows, fromWorkbook, toNumber } from '../dataset.js';
+import { parseCSVReport, fromRowsReport, fromWorkbookReport, toNumber, numberConvention } from '../dataset.js';
 import { nonNumericReport } from '../clean.js';
 import { formatNumber } from '../report.js';
 import { h, info, field, button, attempt, formError, FieldError, value, setError, clearErrors } from './dom.js';
@@ -13,15 +13,16 @@ const TYPES = [{ value: 'number', label: 'Numbers' }, { value: 'text', label: 'T
 /** Text → Dataset plus plain-language warnings. */
 function fromText(text) {
   const r = parseCSVReport(text);
-  const ds = fromRows(r.rows);
-  return { ds, warnings: [...r.warnings] };
+  const d = fromRowsReport(r.rows);
+  return { ds: d.dataset, warnings: [...r.warnings, ...d.warnings] };
 }
 
 async function readFile(file) {
   const lower = file.name.toLowerCase();
   if (/\.(xlsx|xlsm|xls|ods)$/.test(lower)) {
     if (!window.XLSX) throw new Error('The Excel reader could not be loaded. Save the sheet as CSV and load that instead.');
-    return { ds: fromWorkbook(window.XLSX, await file.arrayBuffer()), warnings: [] };
+    const d = fromWorkbookReport(window.XLSX, await file.arrayBuffer());
+    return { ds: d.dataset, warnings: d.warnings };
   }
   const buf = await file.arrayBuffer();
   let text = new TextDecoder('utf-8').decode(buf);
@@ -55,11 +56,12 @@ function accept(ctx, ds, name, warnings) {
 
 /** Re-read a column as another type (values that do not fit stay as text, so nothing is lost). */
 function setType(ds, col, type) {
+  const conv = numberConvention(ds.rows.map((r) => r[col])).convention ?? undefined;
   const rows = ds.rows.map((r) => {
     const v = r[col];
     if (v === null || v === undefined) return { ...r };
     let nv;
-    if (type === 'number') { const n = toNumber(String(v)); nv = n === null ? null : Number.isNaN(n) ? String(v) : n; }
+    if (type === 'number') { const n = toNumber(String(v), conv); nv = n === null ? null : Number.isNaN(n) ? String(v) : n; }
     else nv = typeof v === 'number' ? formatNumber(v, { decimals: 10 }) : String(v);
     return { ...r, [col]: nv };
   });

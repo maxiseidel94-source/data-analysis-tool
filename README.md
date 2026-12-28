@@ -39,7 +39,8 @@ Your data stays on your computer. The tool makes **no network connections** whil
 ## Limitations
 
 - No weighting and no regression; this is a tool for descriptive statistics, intervals and sample planning.
-- Excel files are read as **displayed text** (what you see in the cell), and only the **first sheet** is loaded.
+- Excel files: only the **first sheet** is loaded. Numbers are read as the **stored value**, not as displayed (a cell showing 13% holds 0.125, a cell showing 1,234 holds 1234); dates become `YYYY-MM-DD`; TRUE/FALSE cells become the text TRUE / FALSE.
+- Numbers with separators (CSV, pasted text): the tool decides per column whether `,` or `.` is the decimal mark, from values like `12,5` or `1.234,56`. If a column only has values like `1.234`, it cannot tell and shows a warning in the Collect step. Values with a leading zero (postcodes like 01067, codes like 007) are kept as text.
 - Very small groups give very wide ranges – that is honest, not a bug.
 - Automated browser testing was done in **Firefox only**; other modern browsers should work but were not tested that way.
 
