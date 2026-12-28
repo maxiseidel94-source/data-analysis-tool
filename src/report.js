@@ -35,26 +35,82 @@ function valueText(v) {
   return String(v);
 }
 
-function badge(value, c) {
+/** The one badge rule: Checked → ✓/⚠ (with method and check value); plain number → "not checked"; text → nothing. */
+export function badgeHTML(value, c, { compact = false } = {}) {
   if (isCheckedObj(c)) {
     const how = `${c.method || 'method 1'} vs ${c.checkMethod || 'method 2'}; check value ${formatNumber(c.check)}`;
+    if (compact) {
+      return c.ok
+        ? `<span class="badge ok mini" tabindex="0" title="${escapeHTML(how)}" aria-label="checked: ${escapeHTML(how)}">✓</span>`
+        : `<span class="badge bad mini" tabindex="0" title="${escapeHTML(how)}" aria-label="check disagrees: ${escapeHTML(how)}">⚠</span>`;
+    }
     return c.ok
       ? `<span class="badge ok" title="${escapeHTML(how)}">✓ checked</span><span class="how">${escapeHTML(how)}</span>`
       : `<span class="badge bad" title="${escapeHTML(how)}">⚠ check disagrees</span><span class="how">${escapeHTML(how)}</span>`;
   }
-  if (isNumeric(value)) return '<span class="badge none">not checked</span>';
+  if (isNumeric(value)) return compact ? '' : '<span class="badge none">not checked</span>';
   return '';
 }
+const badge = badgeHTML;
 
 function rowHTML([label, value, c]) {
   return `<tr><th>${escapeHTML(label)}</th><td>${escapeHTML(valueText(value))}</td><td>${badge(value, c)}</td></tr>`;
 }
 
+/** A table cell: Checked → value with a small ✓/⚠; anything else → plain text. */
+function cellHTML(cell) {
+  if (isCheckedObj(cell)) return `<td>${escapeHTML(formatNumber(cell.value))} ${badgeHTML(cell.value, cell, { compact: true })}</td>`;
+  return `<td>${escapeHTML(valueText(cell))}</td>`;
+}
+
+const PLAIN_NOTE = 'Plain numbers in this table are counted or read directly from the data:';
+
+function tableHTML(t) {
+  const head = (t.head || []).map((h) => `<th scope="col">${escapeHTML(h)}</th>`).join('');
+  const rows = (t.rows || []).map((r) => {
+    const [first, ...rest] = r;
+    return `<tr><th scope="row">${escapeHTML(valueText(first))}</th>${rest.map(cellHTML).join('')}</tr>`;
+  }).join('');
+  const plain = (t.rows || []).some((r) => r.slice(1).some((c) => !isCheckedObj(c) && isNumeric(c)));
+  return `<div class="table-wrap"><table class="grid">` +
+    (t.caption ? `<caption>${escapeHTML(t.caption)}</caption>` : '') +
+    (head ? `<thead><tr>${head}</tr></thead>` : '') + `<tbody>${rows}</tbody></table></div>` +
+    (plain ? `<p class="note">${PLAIN_NOTE} <span class="badge none">not checked</span></p>` : '');
+}
+
+/**
+ * Horizontal bar chart as inline SVG. bars = [{label, percent}] (percent 0–100).
+ * Text labels and percentages are drawn next to the bars; role="img" + aria-label describe it.
+ */
+export function barChartSVG(bars, { title = 'Bar chart' } = {}) {
+  const list = (bars || []).slice(0, 30);
+  const rowH = 26, labelW = 160, barW = 300, pad = 6, width = labelW + barW + 70;
+  const height = list.length * rowH + pad * 2;
+  const short = (s) => (s.length > 22 ? s.slice(0, 21) + '…' : s);
+  const desc = `${title}: ` + list.map((b) => `${b.label} ${formatNumber(b.percent, { decimals: 1 })}%`).join(', ');
+  const items = list.map((b, i) => {
+    const y = pad + i * rowH;
+    const w = Math.max(0, Math.min(100, Number(b.percent) || 0)) / 100 * barW;
+    const label = String(b.label);
+    return `<text x="${labelW - 8}" y="${y + 17}" text-anchor="end" font-size="13" fill="#222">${escapeHTML(short(label))}</text>` +
+      `<rect x="${labelW}" y="${y + 4}" width="${w.toFixed(1)}" height="${rowH - 8}" fill="#2f6f9f"><title>${escapeHTML(label)}</title></rect>` +
+      `<text x="${(labelW + w + 6).toFixed(1)}" y="${y + 17}" font-size="13" fill="#222">${escapeHTML(formatNumber(b.percent, { decimals: 1 }))}%</text>`;
+  }).join('');
+  return `<svg class="bar-chart" role="img" aria-label="${escapeHTML(desc)}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">${items}</svg>`;
+}
+
 function blockHTML(b) {
   const rows = (b.rows || []).map(rowHTML).join('');
   return `<div class="block"><h3>${escapeHTML(b.heading)}</h3>` +
+    (b.chart ? barChartSVG(b.chart, { title: b.heading }) : '') +
+    (b.table ? tableHTML(b.table) : '') +
     (rows ? `<table>${rows}</table>` : '') +
     (b.note ? `<p class="note">${escapeHTML(b.note)}</p>` : '') + '</div>';
+}
+
+/** Result blocks as an HTML fragment (used on screen, same badge rule as the reports). */
+export function blocksHTML(blocks) {
+  return (blocks || []).map(blockHTML).join('');
 }
 
 function sectionBody(title, blocks, date) {
@@ -68,6 +124,7 @@ h1{font-size:1.6em}h2{border-bottom:2px solid #444;padding-bottom:.2em}h3{margin
 .meta,.note,.how{color:#555;font-size:.85em}.how{display:block}
 table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.3em .5em;border-bottom:1px solid #ddd;vertical-align:top}
 .badge{padding:.1em .5em;border-radius:.6em;font-size:.85em;white-space:nowrap}
+.mini{padding:0 .35em}.grid th,.grid td{text-align:right}.grid th:first-child,.grid td:first-child{text-align:left}caption{text-align:left;font-weight:bold;padding:.3em 0}.bar-chart{max-width:100%;height:auto}
 .ok{background:#dff3e0;color:#1b5e20}.bad{background:#fde0dc;color:#b71c1c}.none{background:#eee;color:#555}
 @media print{.section{page-break-after:always;break-after:page}.section:last-child{page-break-after:auto;break-after:auto}body{margin:0}}`;
 

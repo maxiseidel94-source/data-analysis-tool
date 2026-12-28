@@ -22,6 +22,18 @@ export const GLOSSARY = {
   'census': 'Asking or counting everyone in the population instead of just a sample.',
   'convenience sample': 'People who are easy to reach, such as friends or passers-by. Quick, but the results may not represent the whole population.',
   'privacy/personal data': 'Information that can identify a person, like a name, email or phone number. Remove or hide it before sharing your data.',
+  'expected proportion': 'Your best guess of the share of people who will give a certain answer. If you have no idea, keep 50%: it is the safest choice and gives the largest sample.',
+  'mean': 'The average: add up all values and divide by how many there are. A few very large values can pull it up a lot.',
+  'existing records': 'Data that has already been collected, for example customer lists, school registers or sales files. Using it saves time, but check it fits your question.',
+  'z value': 'A number from the normal distribution that belongs to your confidence level, for example 1.96 for 95%. The calculators use it in their formulas.',
+  'frequency table': 'A table that counts how often each answer occurs and shows it as a percentage of all answers.',
+  'mask': 'Replace each real value (like an email address) with a neutral code such as "Person 1", so people cannot be recognised but rows can still be told apart.',
+  'proportional allocation': 'Each group gets a share of the sample that matches its share of the population. A group with 30% of the people gets 30% of the interviews.',
+  'equal allocation': 'Every group gets the same number of interviews, whatever its size. Useful when you want to compare small groups with large ones.',
+  'filter': 'Keep only the rows that meet a condition, for example only people aged 18 or older. The other rows are set aside (you can undo this).',
+  'derived column': 'A new column calculated from existing ones, for example income per person, or ages grouped into bands.',
+  'tidy text': 'Removes extra spaces and makes spellings that differ only in capital letters the same, so "nord", "Nord " and "NORD" count as one answer.',
+  'data type': 'What kind of values a column holds: numbers (you can calculate with them), text (answers or names) or dates.',
   'small group warning': 'Shown when a group has very few people (for example fewer than 5). Results for tiny groups are unreliable and may reveal who someone is.',
 };
 

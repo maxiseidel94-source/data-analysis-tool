@@ -103,3 +103,46 @@ test('explain is case-insensitive with fallback', () => {
   assert.equal(explain('zzz'), 'No explanation yet.');
   assert.equal(explain(undefined), 'No explanation yet.');
 });
+
+test('badgeHTML follows the badge rule (full and compact)', async () => {
+  const { badgeHTML } = await import('../src/report.js');
+  const ok = checked(2, 2, { method: 'a', checkMethod: 'b' });
+  const bad = checked(1, 2, { method: 'a', checkMethod: 'b' });
+  assert.ok(badgeHTML(2, ok).includes('✓ checked'));
+  assert.ok(badgeHTML(1, bad).includes('⚠ check disagrees'));
+  assert.ok(badgeHTML(5).includes('not checked'));
+  assert.equal(badgeHTML('text'), '');
+  assert.ok(badgeHTML(2, ok, { compact: true }).includes('✓'));
+  assert.ok(badgeHTML(1, bad, { compact: true }).includes('⚠'));
+});
+
+test('table blocks: Checked cells get ✓/⚠, plain numbers are declared not checked, content escaped', async () => {
+  const { blocksHTML } = await import('../src/report.js');
+  const ok = checked(0.25, 0.25, { method: 'a', checkMethod: 'b' });
+  const html = blocksHTML([{ heading: 'H', table: { head: ['Answer', 'Count', 'Low'], rows: [['<x>', 3, ok]] } }]);
+  assert.ok(html.includes('&lt;x&gt;') && !html.includes('<x>'));
+  assert.ok(html.includes('✓'));
+  assert.ok(html.includes('not checked'));
+  const onlyChecked = blocksHTML([{ heading: 'H', table: { head: ['A', 'B'], rows: [['a', ok]] } }]);
+  assert.ok(!onlyChecked.includes('not checked'));
+});
+
+test('barChartSVG is accessible, escaped and clamps widths', async () => {
+  const { barChartSVG } = await import('../src/report.js');
+  const svg = barChartSVG([{ label: 'Ja <b>', percent: 60 }, { label: 'Nein', percent: 140 }], { title: 'Q1' });
+  assert.ok(svg.startsWith('<svg') && svg.includes('role="img"'));
+  assert.ok(svg.includes('aria-label="Q1: Ja &lt;b&gt; 60%, Nein 140%"'));
+  assert.ok(!svg.includes('<b>'));
+  assert.ok(svg.includes('width="300.0"')); // 140% clamped to the full bar width
+  assert.ok(svg.includes('60%'));
+});
+
+test('sections can carry a chart', () => {
+  const html = sectionHTML('T', [{ heading: 'H', chart: [{ label: 'A', percent: 50 }] }], D);
+  assert.ok(html.includes('<svg') && html.includes('50%'));
+});
+
+test('glossary explains the extra terms the screens use', () => {
+  for (const t of ['expected proportion', 'mean', 'existing records', 'z value', 'frequency table', 'mask', 'proportional allocation', 'equal allocation', 'filter', 'derived column', 'tidy text', 'data type'])
+    assert.notEqual(explain(t), 'No explanation yet.', t);
+});
