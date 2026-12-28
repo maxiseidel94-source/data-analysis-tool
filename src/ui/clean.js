@@ -136,6 +136,17 @@ function tidyCard(ctx, ds) {
 const isMasked = (ds, col) => ds.rows.every((r) => r[col] === null || r[col] === undefined || /^Person \d+$/.test(String(r[col])));
 const openFindings = (ds) => privacyScan(ds).filter((f) => !isMasked(ds, f.column));
 
+/** Mask or remove any column, for personal data the automatic check missed. */
+function anyColumnControl(ctx, ds) {
+  if (!ds.columns.length) return null;
+  const f = field({ id: 'priv-any-col', label: 'Mask or remove any column (for personal data the check missed)', kind: 'select', options: ds.columns.map((c) => ({ value: c, label: c })) });
+  const col = () => f.querySelector('select').value;
+  return h('div', { class: 'priv-any' }, f,
+    button('Mask (replace with Person 1, 2, …)', () => attempt('priv-card', [], () => { const c = col(); ctx.apply(`Clean: masked personal data in “${c}”`, (x) => maskColumn(x, c)); }), { id: 'priv-any-mask', class: 'secondary' }),
+    ' ', info('mask'), ' ',
+    button('Remove this column', () => attempt('priv-card', [], () => { const c = col(); ctx.apply(`Clean: removed column “${c}” (personal data)`, (x) => dropColumn(x, c)); }), { id: 'priv-any-drop', class: 'secondary' }));
+}
+
 function privacyCard(ctx, ds) {
   const found = privacyScan(ds);
   const textCols = ds.columns.filter((c) => ds.types[c] !== 'number' && !found.some((f) => f.column === c));
@@ -165,7 +176,8 @@ function privacyCard(ctx, ds) {
           masked ? null : [' ', info('mask'), ' '],
           button('Remove this column', () => attempt('priv-card', [], () => ctx.apply(`Clean: removed column “${f.column}” (personal data)`, (x) => dropColumn(x, f.column))), { id: `drop-${i}`, class: 'secondary' }));
       }))
-      : h('p', { class: 'ok-text', id: 'priv-list' }, '✓ No columns look like personal data. Still check the column names yourself.'),
+      : h('p', { class: 'ok-text', id: 'priv-list' }, '✓ No obvious personal data found by column name or pattern — please check yourself.'),
+    anyColumnControl(ctx, ds),
     sg);
 }
 

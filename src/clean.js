@@ -105,14 +105,34 @@ export function tidyText(ds, col) {
   return out;
 }
 
-const HEADER_KEYWORDS = [
-  [['email', 'mail'], 'email', 'an email address'],
-  [['phone', 'telefon', 'tel', 'handy', 'mobil'], 'phone', 'a phone number'],
-  [['name', 'vorname', 'nachname'], 'name', 'a person\'s name'],
-  [['id', 'ausweis', 'iban'], 'id', 'an identifier'],
-  [['address', 'adresse'], 'postcode', 'an address'],
-  [['plz', 'zip'], 'postcode', 'a postcode'],
+// Header rules, first match wins. `tokens`: whole words; `prefix`: a word starting with it; `suffix`: a word ending
+// with it; `sub`: anywhere in the name. False positives (e.g. "Produktname") only warn; a miss leaks personal data.
+const HEADER_RULES = [
+  { kind: 'email', what: 'an email address', tokens: ['email', 'mail'], sub: ['email'] },
+  { kind: 'phone', what: 'a phone number', tokens: ['tel', 'fax'], prefix: ['handy', 'mobil'], sub: ['telefon', 'phone'] },
+  { kind: 'birthdate', what: 'a date of birth', tokens: ['dob'], sub: ['geburt', 'birth'] },
+  { kind: 'name', what: 'a person\'s name', suffix: ['name'], sub: ['firstname', 'lastname', 'surname', 'familienname', 'vorname', 'nachname'] },
+  { kind: 'postcode', what: 'an address', sub: ['strasse', 'anschrift', 'hausnummer', 'hausnr', 'wohnort', 'adresse', 'address', 'street'] },
+  { kind: 'postcode', what: 'a place of residence or postcode', tokens: ['ort', 'stadt', 'city', 'plz', 'zip', 'postcode'], sub: ['postleitzahl', 'postal'] },
+  { kind: 'id', what: 'an identifier', tokens: ['id', 'ausweis', 'iban'],
+    sub: ['kundennummer', 'kundennr', 'matrikel', 'personalnummer', 'personalnr', 'sozialvers', 'kontonummer', 'iban', 'ausweis', 'passport', 'steuer'] },
 ];
+/** Header → lower-case words: camelCase split, umlauts and ß spelled out (Straße → strasse, KundenID → kunden id). */
+export function headerTokens(column) {
+  return String(column)
+    .replace(/([a-zäöü\d])([A-ZÄÖÜ])/g, '$1 $2')
+    .replace(/([A-ZÄÖÜ]+)([A-ZÄÖÜ][a-zäöüß])/g, '$1 $2')
+    .toLowerCase()
+    .replace(/ß/g, 'ss').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue')
+    .split(/[^a-z0-9]+/).filter(Boolean);
+}
+function headerRule(column) {
+  const tokens = headerTokens(column);
+  const joined = tokens.join('');
+  return HEADER_RULES.find(r =>
+    tokens.some(t => (r.tokens || []).includes(t) || (r.prefix || []).some(p => t.startsWith(p)) || (r.suffix || []).some(x => t.endsWith(x))) ||
+    (r.sub || []).some(x => joined.includes(x)));
+}
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DATE_LIKE = /^(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[./-]\d{1,2}[./-]\d{2,4})$/;
 const isPhone = s => {
@@ -127,20 +147,18 @@ const isIban = s => /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/.test(s.replace(/\s+/g, '').
 export function privacyScan(ds) {
   const findings = [];
   for (const column of ds.columns) {
-    const tokens = column.toLowerCase().split(/[\s_\-.]+/).filter(Boolean);
-    const joined = tokens.join('');
-    let hit = null;
-    for (const [words, kind, what] of HEADER_KEYWORDS) {
-      const match = tokens.some(t => words.includes(t)) || (kind === 'email' && joined.includes('email'));
-      if (match) { hit = { column, kind, reason: `The column name "${column}" suggests it contains ${what}.` }; break; }
-    }
+    const rule = headerRule(column);
+    let hit = rule ? { column, kind: rule.kind, reason: `The column name "${column}" suggests it contains ${rule.what}.` } : null;
     if (!hit) {
-      const vals = ds.rows.map(r => r[column]).filter(v => typeof v === 'string' && v.trim() !== '');
+      // whole numbers are checked too, as text: a phone number saved as a number (4915112345678) is still a phone number
+      const raw = ds.rows.map(r => r[column]);
+      const vals = raw.filter(v => typeof v === 'string' && v.trim() !== '');
+      const numPhones = raw.filter(v => Number.isInteger(v) && v > 0 && /^\d{9,15}$/.test(String(v))).length;
       const nonNull = ds.rows.filter(r => r[column] !== null && r[column] !== undefined).length;
       const share = pred => nonNull > 0 && vals.filter(pred).length / nonNull >= 0.5;
       if (share(v => EMAIL_RE.test(v.trim()))) hit = { column, kind: 'email', reason: `Most values in "${column}" look like email addresses.` };
       else if (share(isIban)) hit = { column, kind: 'id', reason: `Most values in "${column}" look like bank account numbers (IBAN).` };
-      else if (share(isPhone)) hit = { column, kind: 'phone', reason: `Most values in "${column}" look like phone numbers.` };
+      else if (nonNull > 0 && (vals.filter(isPhone).length + numPhones) / nonNull >= 0.5) hit = { column, kind: 'phone', reason: `Most values in "${column}" look like phone numbers.` };
     }
     if (hit) findings.push(hit);
   }

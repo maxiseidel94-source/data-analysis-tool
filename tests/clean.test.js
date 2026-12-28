@@ -144,3 +144,28 @@ test('History apply/undo/log', () => {
   assert.deepEqual(ds.rows, [{ a: 1 }, { a: 2 }]);
   assert.deepEqual(h.log, []);
 });
+
+test('privacyScan catches realistic German and English personal-data headers', () => {
+  const expected = {
+    Telefonnummer: 'phone', Handynummer: 'phone', Mobilnummer: 'phone', 'Phone number': 'phone',
+    Firstname: 'name', Lastname: 'name', Surname: 'name', Familienname: 'name', FirstName: 'name', Kundenname: 'name', Name: 'name',
+    Kundennummer: 'id', KundenID: 'id', UserID: 'id', Matrikelnummer: 'id', Personalnummer: 'id',
+    Sozialversicherungsnummer: 'id', Kontonummer: 'id', 'Steuer-ID': 'id', Passport: 'id',
+    Geburtsdatum: 'birthdate', Geburtstag: 'birthdate', 'Date of birth': 'birthdate',
+    'Straße': 'postcode', Anschrift: 'postcode', Hausnummer: 'postcode', Wohnort: 'postcode', Ort: 'postcode', Stadt: 'postcode', City: 'postcode', Postleitzahl: 'postcode',
+  };
+  const cols = [...Object.keys(expected), 'Valid', 'Idee', 'Ident', 'Video', 'Score', 'Zufriedenheit', 'Region', 'Alter'];
+  const found = Object.fromEntries(privacyScan(mk(cols, [{}], {})).map(f => [f.column, f.kind]));
+  assert.deepEqual(found, expected);
+});
+test('privacyScan: birth-date reason is plain language', () => {
+  const [f] = privacyScan(mk(['Geburtsdatum'], [{}], {}));
+  assert.match(f.reason, /date of birth/);
+});
+test('privacyScan finds phone numbers stored as numbers', () => {
+  const ds = mk(['Kontakt', 'Einkommen'], [
+    { Kontakt: 4915112345678, Einkommen: 2500 }, { Kontakt: 491701234567, Einkommen: 3100.5 }, { Kontakt: null, Einkommen: 1800 },
+  ], { Kontakt: 'number', Einkommen: 'number' });
+  const found = Object.fromEntries(privacyScan(ds).map(f => [f.column, f.kind]));
+  assert.deepEqual(found, { Kontakt: 'phone' });
+});
