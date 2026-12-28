@@ -84,7 +84,7 @@ function tableHTML(t) {
  */
 export function barChartSVG(bars, { title = 'Bar chart' } = {}) {
   const list = (bars || []).slice(0, 30);
-  const rowH = 26, labelW = 160, barW = 300, pad = 6, width = labelW + barW + 70;
+  const rowH = 30, labelW = 170, barW = 300, pad = 6, width = labelW + barW + 70;
   const height = list.length * rowH + pad * 2;
   const short = (s) => (s.length > 22 ? s.slice(0, 21) + '…' : s);
   const desc = `${title}: ` + list.map((b) => `${b.label} ${formatNumber(b.percent, { decimals: 1 })}%`).join(', ');
@@ -92,9 +92,9 @@ export function barChartSVG(bars, { title = 'Bar chart' } = {}) {
     const y = pad + i * rowH;
     const w = Math.max(0, Math.min(100, Number(b.percent) || 0)) / 100 * barW;
     const label = String(b.label);
-    return `<text x="${labelW - 8}" y="${y + 17}" text-anchor="end" font-size="13" fill="#222">${escapeHTML(short(label))}</text>` +
+    return `<text x="${labelW - 8}" y="${y + 20}" text-anchor="end" font-size="15" fill="#222">${escapeHTML(short(label))}</text>` +
       `<rect x="${labelW}" y="${y + 4}" width="${w.toFixed(1)}" height="${rowH - 8}" fill="#2f6f9f"><title>${escapeHTML(label)}</title></rect>` +
-      `<text x="${(labelW + w + 6).toFixed(1)}" y="${y + 17}" font-size="13" fill="#222">${escapeHTML(formatNumber(b.percent, { decimals: 1 }))}%</text>`;
+      `<text x="${(labelW + w + 6).toFixed(1)}" y="${y + 20}" font-size="15" fill="#222">${escapeHTML(formatNumber(b.percent, { decimals: 1 }))}%</text>`;
   }).join('');
   return `<svg class="bar-chart" role="img" aria-label="${escapeHTML(desc)}" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">${items}</svg>`;
 }
@@ -121,7 +121,7 @@ function sectionBody(title, blocks, date) {
 
 const CSS = `body{font-family:system-ui,Arial,sans-serif;max-width:800px;margin:2em auto;padding:0 1em;color:#222;line-height:1.4}
 h1{font-size:1.6em}h2{border-bottom:2px solid #444;padding-bottom:.2em}h3{margin-bottom:.3em}
-.meta,.note,.how{color:#555;font-size:.85em}.how{display:block}
+.meta,.note,.how{color:#555;font-size:.85em}.note{white-space:pre-wrap}.how{display:block}
 table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:.3em .5em;border-bottom:1px solid #ddd;vertical-align:top}
 .badge{padding:.1em .5em;border-radius:.6em;font-size:.85em;white-space:nowrap}
 .mini{padding:0 .35em}.grid th,.grid td{text-align:right}.grid th:first-child,.grid td:first-child{text-align:left}caption{text-align:left;font-weight:bold;padding:.3em 0}.bar-chart{max-width:100%;height:auto}
