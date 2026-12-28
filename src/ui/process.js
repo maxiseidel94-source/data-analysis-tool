@@ -42,6 +42,13 @@ function recodeForm(ctx, ds) {
   const distinct = [...new Set(ds.rows.map((r) => r[col]).filter((v) => v !== null && v !== undefined).map(String))]
     .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const shown = distinct.slice(0, 40);
+  // Typed new values belong to one column and its current list of values: forget them when either changes,
+  // so text typed for column A never shows up (and gets applied) next to column B's values.
+  const owner = JSON.stringify([col, shown]);
+  if (remembered('rec-owner', owner) !== owner) {
+    for (let i = 0; i < 40; i++) forget(`rec-${i}`);
+  }
+  remember('rec-owner', owner);
   const colField = field({ id: 'rec-col', label: 'Column', kind: 'select', options: cols, value: col });
   colField.querySelector('select').addEventListener('change', () => ctx.rerender());
   const go = () => attempt('rec-form', [], () => {
