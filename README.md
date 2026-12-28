@@ -69,9 +69,10 @@ No build step; plain ES modules. Requires Node 22+ for the tests.
 - `npm run e2e` – end-to-end smoke test in Firefox via Playwright. First run `npm install` and `npx playwright install firefox`.
 - `npm run verify` – compares `src/planning.js` against SciPy (needs `python3` with SciPy: `pip install scipy`; exits 1 on any mismatch).
 - `npm run check-links [-- --write]` – opens every topic source link (needs internet; the only command that does) and reports links that fail or lead to another site. With `--write` it stores the date of each working link in `src/catalogue/verified.js`, which is the "Last checked" date shown on topic cards. Links reported as "CHECK BY HAND" must be opened and judged by a person.
+- `docs/superpowers/topic-finder-evidence/` – where each standardised question wording was copied from (quoted questionnaire text and links).
 - `python3 scripts/make_reference.py` regenerates `tests/fixtures/reference.json`; `--planning` prints the SciPy planning values as JSON.
 
-Layout: `index.html`, `styles.css`; `src/*.js` pure logic (`check.js`, `distributions.js`, `planning.js`, `advisor.js`, `dataset.js`, `clean.js`, `process.js`, `analyze.js`, `report.js`, `help.js`, no DOM access); `src/topics.js` and `src/catalogue/*.js` the topic catalogue (pure data and search);  `src/app.js` and `src/ui/*.js` the interface; `vendor/` SheetJS; `tests/` unit tests, `tests/e2e/` browser test; `scripts/` reference/verification scripts; `start.sh`, `start.bat` launchers; `docs/` spec and plan.
+Layout: `index.html`, `styles.css`; `src/*.js` pure logic (`check.js`, `distributions.js`, `planning.js`, `advisor.js`, `dataset.js`, `clean.js`, `process.js`, `analyze.js`, `report.js`, `help.js`, no DOM access); `src/topics.js` and `src/catalogue/*.js` the topic catalogue (pure data and search); `src/app.js` and `src/ui/*.js` the interface; `vendor/` SheetJS; `tests/` unit tests, `tests/e2e/` browser test; `scripts/` reference/verification scripts; `start.sh`, `start.bat` launchers; `docs/` spec and plan.
 
 ## License
 

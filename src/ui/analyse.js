@@ -134,7 +134,7 @@ function resultCard(ctx, key, spec) {
 
 export function render(ctx) {
   const ds = ctx.ds();
-  if (!ds) return ctx.needData();
+  if (!ds) return h('div', {}, topicBanner(ctx), ctx.needData());
   const keep = (spec) => {
     const r = recompute(ctx.ds(), spec);
     if (r.problem) throw new RangeError(r.problem.replace(/^This .*?: /, ''));
