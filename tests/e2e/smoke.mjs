@@ -191,6 +191,9 @@ await step('Analyse: describe, frequencies with chart, crosstab, group means', a
   await page.selectOption('#an-a', 'Geschlecht'); await page.selectOption('#an-b', 'Region');
   await page.click('#an-cross');
   assert.match(await text('#an-results'), /People counted in the table\s+59/);
+  assert.match(await text('#an-results'), /row percentages/);
+  assert.match(await text('#an-results'), /Row total \(%\)/);
+  assert.equal(await page.locator('#an-results .grid td .badge.ok.mini').count() >= 3, true);
   await page.selectOption('#an-g', 'Geschlecht'); await page.selectOption('#an-v', 'Alter');
   await page.click('#an-means');
   r = await text('#an-results');
@@ -218,6 +221,43 @@ await step('Report: full report has all six section titles', async () => {
   const frame = page.frameLocator('#report-preview');
   assert.match(await frame.locator('body').innerText(), /How to read this report/);
   await shot('6-report');
+});
+
+const meanOf = async () => (/Average \(mean\)\s+([\d.]+)/.exec(await text('#an-results')) || [])[1];
+await step('Analyse results are recalculated after the data changes (no stale numbers)', async () => {
+  await go('analyse');
+  const before = await meanOf();
+  assert.equal(before, '7503.658');
+  await go('clean');
+  await page.selectOption('#out-col', 'Einkommen');
+  await page.click('#out-fix');
+  await go('analyse');
+  const after = await meanOf();
+  assert.ok(after && after !== before, `mean should change, was ${before}, now ${after}`);
+  assert.match(await text('#an-results'), /Largest\s+[\d.]+/);
+  assert.ok(!(await text('#an-results')).includes('250000'));
+  await go('report');
+  const [popup] = await Promise.all([context.waitForEvent('page'), page.click('#report-open')]);
+  await popup.waitForLoadState();
+  const html = await popup.content();
+  assert.ok(html.includes(after), 'full report shows the new mean');
+  assert.ok(!html.includes(before), 'full report no longer shows the old mean');
+  await popup.close();
+  // a renamed column cannot be recalculated: plain message on screen, skipped (with a note) in the export
+  await go('process');
+  await page.selectOption('#ren-col', 'Einkommen'); await page.fill('#ren-to', 'Income'); await page.click('#ren-go');
+  await go('analyse');
+  assert.match(await text('#an-results'), /can't be recalculated because the column “Einkommen” no longer exists – run it again/);
+  await shot('5-analyse-stale');
+  const [p2] = await Promise.all([context.waitForEvent('page'), page.click('#export-btn')]);
+  await p2.waitForLoadState();
+  const sec = await p2.content();
+  assert.ok(sec.includes('Skipped:') && sec.includes('no longer exists'));
+  assert.ok(!sec.includes('Summary of “Einkommen”'));
+  await p2.close();
+  await page.click('#nav-process'); await page.click('#undo');
+  await go('analyse');
+  assert.match(await text('#an-results'), /Summary of “Einkommen”/);
 });
 
 await step('Navigation status dots', async () => {

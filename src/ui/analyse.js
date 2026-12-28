@@ -1,6 +1,7 @@
 // Step 5 · Analyse: summaries, frequency tables with bar charts, crosstabs, group means.
 import { describe, frequencies, crosstab, groupMeans } from '../analyze.js';
 import { formatNumber } from '../report.js';
+import { checked } from '../check.js';
 import { h, info, field, button, attempt, formError, showBlocks, value, scaleChecked } from './dom.js';
 
 export const TITLE = 'Analyse your data';
@@ -48,12 +49,12 @@ function frequencyBlock(ds, col, confidence) {
   };
 }
 
-function crosstabBlock(ds, a, b) {
+function crosstabBlocks(ds, a, b) {
   if (a === b) throw new RangeError('Please pick two different columns.');
   const t = crosstab(ds, a, b);
   if (!t.rows.length) throw new RangeError('There are no rows where both columns have a value.');
   const total = t.counts.flat().reduce((s, x) => s + x, 0);
-  return {
+  return [{
     heading: `“${a}” by “${b}”`,
     table: {
       caption: 'Counts',
@@ -66,8 +67,21 @@ function crosstabBlock(ds, a, b) {
         method: 'sum over rows', checkMethod: 'sum over columns and number of pairs',
       }],
     ],
-    note: `Row percentages: ${t.rows.map((r, i) => `${r}: ` + t.cols.map((c, j) => `${c} ${formatNumber(t.rowPercents[i][j], { decimals: 1 })} %`).join(', ')).join(' · ')}. Rows where either column is missing are left out.`,
-  };
+    note: 'Rows where either column is missing are left out.',
+  }, {
+    heading: `“${a}” by “${b}” – row percentages`,
+    table: {
+      caption: 'Percent of each row (rounded to 1 decimal)',
+      head: [`${a} \\ ${b}`, ...t.cols, 'Row total (%)'],
+      rows: t.rows.map((r, i) => {
+        const pcts = t.rowPercents[i];
+        const rowCount = t.counts[i].reduce((s, x) => s + x, 0);
+        const sum = pcts.reduce((s, x) => s + x, 0);
+        return [r, ...pcts.map((x) => Math.round(x * 10) / 10),
+          checked(sum, rowCount > 0 ? 100 : 0, { tol: 1e-9, method: 'sum of the row percentages', checkMethod: 'expected 100' })];
+      }),
+    },
+  }];
 }
 
 function groupBlock(ds, g, v, confidence) {
@@ -87,20 +101,46 @@ function groupBlock(ds, g, v, confidence) {
   };
 }
 
-function resultCard(ctx, key, block) {
+const KIND_TEXT = { describe: 'summary', freq: 'count of answers', cross: 'crosstab', means: 'average by group' };
+
+/**
+ * Results are stored as their inputs ({kind, cols, conf}) and recalculated from the current data
+ * every time they are shown or exported, so they never go stale after cleaning or processing.
+ * Returns {blocks} or {problem} (plain text) when the result can no longer be recalculated.
+ */
+export function recompute(ds, spec) {
+  const gone = ds ? spec.cols.find((c) => !ds.columns.includes(c)) : spec.cols[0];
+  if (gone !== undefined) return { problem: `This ${KIND_TEXT[spec.kind]} can't be recalculated because the column “${gone}” no longer exists – run it again.` };
+  try {
+    if (spec.kind === 'describe') return { blocks: [describeBlock(ds, spec.cols[0])] };
+    if (spec.kind === 'freq') return { blocks: [frequencyBlock(ds, spec.cols[0], spec.conf)] };
+    if (spec.kind === 'cross') return { blocks: crosstabBlocks(ds, spec.cols[0], spec.cols[1]) };
+    return { blocks: [groupBlock(ds, spec.cols[0], spec.cols[1], spec.conf)] };
+  } catch (e) {
+    return { problem: `This ${KIND_TEXT[spec.kind]} (${spec.cols.join(' / ')}) can't be recalculated with the current data: ${e.message}` };
+  }
+}
+
+function resultCard(ctx, key, spec) {
+  const r = recompute(ctx.ds(), spec);
   const box = h('div', { class: 'result' });
-  showBlocks(box, [block]);
+  if (r.blocks) showBlocks(box, r.blocks);
+  else box.append(h('p', { class: 'warn-box stale' }, `⚠ ${r.problem}`));
   return h('article', { class: 'card result-card' }, box,
-    button('Remove this result', () => { ctx.state.analysisResults.delete(key); ctx.rerender(); }, { class: 'link', 'aria-label': `Remove result: ${block.heading}` }));
+    button('Remove this result', () => { ctx.state.analysisResults.delete(key); ctx.rerender(); },
+      { class: 'link', 'aria-label': `Remove result: ${r.blocks ? r.blocks[0].heading : spec.cols.join(' / ')}` }));
 }
 
 export function render(ctx) {
   const ds = ctx.ds();
   if (!ds) return ctx.needData();
-  const keep = (key, block) => {
+  const keep = (spec) => {
+    const r = recompute(ctx.ds(), spec);
+    if (r.problem) throw new RangeError(r.problem.replace(/^This .*?: /, ''));
+    const key = `${spec.kind}:${spec.cols.join(':')}:${spec.conf ?? ''}`;
     ctx.state.analysisResults.delete(key);
-    ctx.state.analysisResults.set(key, block);
-    ctx.flash(`Added: ${block.heading}.`);
+    ctx.state.analysisResults.set(key, spec);
+    ctx.flash(`Added: ${r.blocks[0].heading}.`);
     ctx.rerender();
   };
   const all = opts(ds);
@@ -113,11 +153,10 @@ export function render(ctx) {
       field({ id: 'an-conf', label: 'How sure (for ranges)', term: 'confidence level', kind: 'select', options: CONF })),
     h('div', { class: 'buttons' },
       button('Summary of numbers', () => attempt('one-form', [], () => {
-        const c = value('an-col'); keep(`describe:${c}`, describeBlock(ctx.ds(), c));
+        keep({ kind: 'describe', cols: [value('an-col')] });
       }), { id: 'an-describe', class: 'primary' }),
       button('Count the answers', () => attempt('one-form', [], () => {
-        const c = value('an-col'); const conf = Number(value('an-conf'));
-        keep(`freq:${c}:${conf}`, frequencyBlock(ctx.ds(), c, conf));
+        keep({ kind: 'freq', cols: [value('an-col')], conf: Number(value('an-conf')) });
       }), { id: 'an-freq', class: 'primary' })),
     h('p', { class: 'muted' }, 'Summary: average ', info('mean'), ', median ', info('median'), ', quartiles ', info('quartile'), ', standard deviation ', info('standard deviation'),
       '. Counting gives a frequency table ', info('frequency table'), ' with a bar chart.'),
@@ -128,15 +167,14 @@ export function render(ctx) {
       field({ id: 'an-a', label: 'Rows: column', kind: 'select', options: all, value: firstText }),
       field({ id: 'an-b', label: 'Columns: column', kind: 'select', options: all, value: ds.columns.find((c) => ds.types[c] !== 'number' && c !== firstText) || ds.columns[1] })),
     button('Make a crosstab', () => attempt('two-form', [], () => {
-      const a = value('an-a'), b = value('an-b'); keep(`cross:${a}:${b}`, crosstabBlock(ctx.ds(), a, b));
+      keep({ kind: 'cross', cols: [value('an-a'), value('an-b')] });
     }), { id: 'an-cross', class: 'primary' }),
     ' ', info('crosstab'),
     num.length ? h('div', { class: 'row group-means' },
       field({ id: 'an-g', label: 'Groups from column', kind: 'select', options: all, value: firstText }),
       field({ id: 'an-v', label: 'Average of column', kind: 'select', options: num })) : null,
     num.length ? button('Average by group', () => attempt('two-form', [], () => {
-      const g = value('an-g'), v = value('an-v'); const conf = Number(value('an-conf'));
-      keep(`means:${g}:${v}:${conf}`, groupBlock(ctx.ds(), g, v, conf));
+      keep({ kind: 'means', cols: [value('an-g'), value('an-v')], conf: Number(value('an-conf')) });
     }), { id: 'an-means', class: 'primary' }) : null,
     formError('two-form'));
   const results = [...ctx.state.analysisResults.entries()].reverse();
@@ -146,7 +184,13 @@ export function render(ctx) {
 }
 
 export function section(ctx) {
-  const blocks = [...ctx.state.analysisResults.values()];
+  const blocks = [];
+  const skipped = [];
+  for (const spec of ctx.state.analysisResults.values()) {
+    const r = recompute(ctx.ds(), spec);
+    if (r.blocks) blocks.push(...r.blocks); else skipped.push(r.problem);
+  }
+  if (skipped.length) blocks.push({ heading: 'Analyses left out', note: skipped.map((p) => `Skipped: ${p}`).join('\n') });
   return {
     title: '5 · Analyse your data',
     blocks: blocks.length ? blocks : [{ heading: 'No analyses yet', note: 'Nothing was analysed.' }],
