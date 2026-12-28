@@ -90,6 +90,7 @@ await step('Plan: margin of error, CI, groups, response rate, advisor', async ()
   await page.click('#grp-calc');
   const g = await text('#grp-result');
   assert.match(g, /Group 1\s+193/); assert.match(g, /All groups together\s+385/);
+  assert.ok(!g.includes('⚠'), 'no warning for a feasible allocation');
   await page.click('#tab-response'); await page.click('#rr-calc');
   assert.match(await text('#rr-result'), /People to invite\s+1284/);
   await page.click('#tab-advisor');
@@ -127,6 +128,23 @@ await step('Collect: load the CSV fixture through the file picker', async () => 
   await shot('2-collect');
 });
 
+await step('Plan: equal allocation warns when a group is too small', async () => {
+  await go('plan');
+  await page.click('#tab-groups');
+  await page.check('#grp-method-equal');
+  await page.fill('#grp-size-0', '10'); await page.fill('#grp-size-1', '1000'); await page.fill('#grp-size-2', '1000');
+  await page.click('#grp-calc');
+  const g = await text('#grp-result');
+  assert.match(g, /Some groups do not have enough people/);
+  assert.match(g, /Group "Group 1" only has 10 people but 12[89] were assigned/);
+  assert.match(g, /Group 1\s+12[89]\s+⚠/);
+  await page.check('#grp-method-proportional');
+  await page.fill('#grp-size-0', '500'); await page.fill('#grp-size-1', '300'); await page.fill('#grp-size-2', '200');
+  await page.click('#grp-calc');
+  assert.ok(!(await text('#grp-result')).includes('⚠'));
+  await shot('1-plan-groups');
+});
+
 await step('Clean: duplicate, privacy and outlier are found', async () => {
   await go('clean');
   assert.match(await text('#dup-finding'), /1 row that repeats/);
@@ -151,6 +169,17 @@ await step('Clean: fixes, change log and undo', async () => {
   assert.equal(await page.locator('.changelog li').count(), 4);
   await shot('3-clean-after');
 });
+await step('Clean: any column can be masked or removed by hand', async () => {
+  await page.selectOption('#priv-any-col', 'Geschlecht');
+  await page.click('#priv-any-mask');
+  assert.match(await page.locator('.changelog ol').innerText(), /masked personal data in “Geschlecht”/);
+  await page.click('#undo');
+  await page.selectOption('#priv-any-col', 'Region');
+  await page.click('#priv-any-drop');
+  assert.match(await page.locator('.changelog ol').innerText(), /removed column “Region”/);
+  await page.click('#undo');
+  assert.equal(await page.locator('.changelog li').count(), 4);
+});
 
 await step('Process: rename one column', async () => {
   await go('process');
@@ -164,8 +193,12 @@ await step('Process: rename one column', async () => {
   await page.click('#der-go');
   assert.match(await page.locator('main').innerText(), /Altersgruppe \(text\)/);
   assert.equal(await page.inputValue('#der-name'), '', 'name field cleared after success');
+  await page.selectOption('#rec-col', 'Geschlecht');
+  await page.fill('#rec-0', 'typed for Geschlecht');
+  await page.fill('#rec-1', 'also typed');
   await page.selectOption('#rec-col', 'Region');
   assert.match(await page.locator('#rec-form').innerText(), /“Süd” becomes/);
+  for (const box of await page.locator('#rec-form .recode-grid input').all()) assert.equal(await box.inputValue(), '', 'recode boxes are empty after switching column');
   await page.fill('#rec-2', 'Sued');
   await page.click('#rec-go');
   assert.match(await page.locator('.changelog').innerText(), /recoded 1 value\(s\) in “Region”/);
