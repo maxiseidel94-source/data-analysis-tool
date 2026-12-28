@@ -80,7 +80,7 @@ await step('Topic: search finds topics, "No topics match" for nonsense, never er
   assert.match(await text('#topic-none'), /No topics match/);
   await page.fill('#topic-search', 'über');
   await page.fill('#topic-search', 'Gesundheit');
-  assert.ok(await page.locator('#topic-list').isVisible());
+  assert.ok(await page.locator('#topic-none, #topic-status').first().isVisible());
   await page.fill('#topic-search', 'income');
   assert.ok(await page.locator('#topic-list .topic-btn').count() >= 1);
   const hint = await text('#topic-search-hint');
@@ -103,6 +103,7 @@ await step('Topic: card shows 2–3 safe source links; "Plan my own survey" open
     assert.match(await links.nth(i).getAttribute('href'), /^https:/);
   }
   assert.match(await text('#topic-card'), /Last checked/);
+  assert.match(await text('#topic-card .sources'), /Format: /);
   assert.match(await page.locator('#topic-card').innerText(), /Research question/);
   assert.equal(await page.evaluate(() => document.activeElement.closest('#topic-card') ? 'card' : document.activeElement.id), 'card', 'focus moves to the card when a topic is picked');
   assert.deepEqual(await missingTerms(), []);

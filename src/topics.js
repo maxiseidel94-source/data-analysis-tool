@@ -63,10 +63,15 @@ function isRealDate(s) {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
 }
 
+/** Local calendar day as YYYY-MM-DD (the day a person sees on their own clock). */
+export function localDateString(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 /** Checks the whole catalogue; returns plain-text problems (empty list = fine). */
 export function validateCatalogue(cat = CATALOGUE, verified = VERIFIED, { minTopics = 40, maxTopics = 60, minPerArea = 4, today = new Date() } = {}) {
   const out = [];
-  const todayStr = today.toISOString().slice(0, 10);
+  const todayStr = localDateString(today);
   const areaIds = new Set(cat.areas.map((a) => a.id));
   const seen = new Set();
 
@@ -156,8 +161,8 @@ export function cardBlocks(topic, verified = VERIFIED, cat = CATALOGUE) {
     {
       heading: 'Data sources',
       table: {
-        head: ['Source', 'Publisher', 'Coverage', 'Access', 'Link', 'Last checked'],
-        rows: topic.sources.map((s) => [s.name, s.publisher, s.coverage, ACCESS[s.access] || s.access, s.url, verifiedDate(s.url, verified) || 'not checked yet']),
+        head: ['Source', 'Publisher', 'Coverage', 'Access', 'Format', 'Link', 'Last checked'],
+        rows: topic.sources.map((s) => [s.name, s.publisher, s.coverage, ACCESS[s.access] || s.access, s.format || '', s.url, verifiedDate(s.url, verified) || 'not checked yet']),
       },
     },
     { heading: 'Notes', note: topic.notes },

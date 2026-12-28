@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ANALYSES, areas, topicsIn, searchTopics, getTopic, verifiedDate, validateCatalogue, cardBlocks } from '../src/topics.js';
+import { ANALYSES, areas, topicsIn, searchTopics, getTopic, verifiedDate, validateCatalogue, cardBlocks, localDateString } from '../src/topics.js';
 import { CATALOGUE, AREAS } from '../src/catalogue/index.js';
 
 const AREA_IDS = ['health', 'work', 'education', 'environment', 'housing', 'society', 'population'];
@@ -161,10 +161,12 @@ test('cardBlocks: six headings in order, last is Notes with standard question', 
   assert.equal(sq['Questionnaire link'], U('ess-doc'));
   assert.deepEqual(b[2].table.head, ['Variable', 'Type', 'Note']);
   assert.deepEqual(b[3].rows[0], ['Summary of numbers', 'Look at the average.']);
-  assert.deepEqual(b[4].table.head, ['Source', 'Publisher', 'Coverage', 'Access', 'Link', 'Last checked']);
+  assert.deepEqual(b[4].table.head, ['Source', 'Publisher', 'Coverage', 'Access', 'Format', 'Link', 'Last checked']);
   assert.equal(b[4].table.rows[0][3], 'Free with registration');
   assert.equal(b[4].table.rows[1][3], 'On request');
-  assert.equal(b[4].table.rows[0][5], DATE);
+  assert.equal(b[4].table.rows[0][6], DATE);
+  assert.equal(b[4].table.rows[0][4], 'CSV');
+  assert.equal(b[4].table.rows[1][4], '');
 });
 
 test('validator: documentDe is required, https and verified when wordingDe is present', () => {
@@ -191,7 +193,7 @@ test('cardBlocks: German questionnaire row follows the German wording', () => {
 test('cardBlocks: source rows contain the url as plain text', () => {
   const t = topic();
   const rows = cardBlocks(t, fxV(), fixture())[4].table.rows;
-  t.sources.forEach((s, i) => assert.equal(rows[i][4], s.url));
+  t.sources.forEach((s, i) => assert.equal(rows[i][5], s.url));
 });
 
 test('cardBlocks: German wording shown when present, null question note, not checked yet', () => {
@@ -200,5 +202,15 @@ test('cardBlocks: German wording shown when present, null question note, not che
   const n = cardBlocks(topic2(), {});
   assert.equal(n[1].note, 'No standard survey question: this topic uses official statistics.');
   assert.equal(n[4].table.rows[0][3], 'Free download');
-  assert.equal(n[4].table.rows[0][5], 'not checked yet');
+  assert.equal(n[4].table.rows[0][6], 'not checked yet');
+});
+
+test('localDateString and validator use the local calendar day', () => {
+  const lateEvening = new Date(2026, 11, 28, 23, 30); // local time, whatever the time zone
+  const earlyMorning = new Date(2026, 11, 28, 0, 30);
+  assert.equal(localDateString(lateEvening), '2026-12-28');
+  assert.equal(localDateString(earlyMorning), '2026-12-28');
+  for (const today of [lateEvening, earlyMorning]) {
+    assert.deepEqual(problems([topic(), topic2()], { ...fxV(), [U('a')]: '2026-12-28' }, OPTS, { today }), []);
+  }
 });

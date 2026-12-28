@@ -3,7 +3,7 @@ import { areas, topicsIn, searchTopics, getTopic, verifiedDate, cardBlocks, ANAL
 import { h, field, button, heading, info, remember, remembered, forget } from './dom.js';
 
 export const TITLE = 'Find a topic';
-export const LEAD = 'Not sure what to study? Pick a subject area to get a topic, a tested survey question and where to find data. This step is optional.';
+export const LEAD = 'Not sure what to study? Pick a subject area to get a topic, a tested survey question where one exists, and where to find data. This step is optional.';
 
 const ACCESS = { free: 'Free download', registration: 'Free with registration', request: 'On request' };
 const SAMPLE_INPUTS = ['ss-kind', 'ss-margin', 'ss-p', 'ss-pop', 'ss-conf', 'ss-mm', 'ss-sd'];
@@ -23,7 +23,7 @@ function topicCard(ctx, t) {
         q.documentDe ? [' · ', link(q.documentDe, 'German questionnaire (opens in a new tab)')] : null))
     : h('p', { class: 'muted' }, 'No standard survey question: this topic uses ', h('span', {}, 'official statistics'), ' ', info('official statistics'), '.');
   const sources = h('ul', { class: 'sources' }, t.sources.map((s) => h('li', {},
-    link(s.url, s.name), ` — ${s.publisher}. ${s.coverage}. ${ACCESS[s.access] || s.access}. `,
+    link(s.url, s.name), ` — ${s.publisher}. ${s.coverage}. ${ACCESS[s.access] || s.access}. ${s.format ? `Format: ${s.format}. ` : ''}`,
     h('span', { class: 'muted' }, `Last checked: ${verifiedDate(s.url) || 'not checked yet'}.`))));
   const vars = h('div', { class: 'table-wrap' }, h('table', {},
     h('thead', {}, h('tr', {}, ['Variable', 'Type', 'Note'].map((x) => h('th', { scope: 'col' }, x)))),
@@ -50,7 +50,8 @@ function topicCard(ctx, t) {
 }
 
 export function render(ctx) {
-  const list = h('div', { id: 'topic-list', 'aria-live': 'polite' });
+  const list = h('div', { id: 'topic-list' });
+  const status = h('p', { class: 'muted', id: 'topic-status', role: 'status', 'aria-live': 'polite' });
   const cardBox = h('div', { id: 'topic-card-box' });
   const areaBox = h('div', { class: 'buttons', id: 'area-list', role: 'group', 'aria-label': 'Subject areas' });
 
@@ -67,8 +68,9 @@ export function render(ctx) {
     else if (area) { found = topicsIn(area); heading2 = areas().find((a) => a.id === area)?.label; }
     else found = null;
     areaBox.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(!text && b.id === `area-${area}`)));
-    if (found === null) { list.replaceChildren(h('p', { class: 'muted' }, 'Pick a subject area above, or search all topics.')); return; }
-    if (!found.length) { list.replaceChildren(h('p', { class: 'muted', id: 'topic-none' }, `No topics match "${text}". Try a shorter word or pick an area.`)); return; }
+    if (found === null) { status.textContent = ''; list.replaceChildren(h('p', { class: 'muted' }, 'Pick a subject area above, or search all topics.')); return; }
+    if (!found.length) { status.textContent = `No topics match "${text}". Try a shorter word or pick an area.`; status.id = 'topic-none'; list.replaceChildren(); return; }
+    status.id = 'topic-status'; status.textContent = `${found.length} ${found.length === 1 ? 'topic' : 'topics'} found`;
     list.replaceChildren(
       h('h2', {}, text ? `Topics matching "${text}" (${found.length})` : heading2),
       h('ul', { class: 'topic-list' }, found.map((t) => h('li', {},
@@ -94,7 +96,7 @@ export function render(ctx) {
     : null;
   const out = h('div', { class: 'cards' },
     h('section', { class: 'card' }, banner, search, h('div', { class: 'label-row' }, h('strong', {}, 'Or pick a subject area')), areaBox),
-    list, cardBox);
+    status, list, cardBox);
   fill(); showCard();
   return out;
 }
