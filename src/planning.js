@@ -1,7 +1,8 @@
 import { checked } from './check.js';
 import { zFor, tFor } from './distributions.js';
 
-const EPS = 1e-9;
+const MIN_MARGIN = 0.0001;
+const MIN_MSG = 'Margin of error must be at least 0.0001 (±0.01%) — smaller margins need impractically large samples.';
 
 function need(cond, msg) { if (!cond) throw new RangeError(msg); }
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -12,6 +13,7 @@ function checkConfidence(c) {
 }
 function checkMargin(m) {
   need(isNum(m) && m > 0 && m < 1, 'Margin of error must be between 0 and 1 (for example 0.05 for ±5%).');
+  need(m >= MIN_MARGIN, MIN_MSG);
 }
 function checkP(p) {
   need(isNum(p) && p > 0 && p < 1, 'Expected proportion must be between 0 and 1, not including 0 or 1 (for example 0.5 for 50%).');
@@ -43,20 +45,25 @@ function searchSampleSize(z, sd, target, N) {
   return lo;
 }
 
+/** Whole numbers must match exactly (tol 0), whatever their size. */
+export function compareSampleSize(n, found) {
+  return checked(n, found, {
+    tol: 0,
+    method: 'closed-form formula with finite-population correction',
+    checkMethod: 'smallest whole n whose margin of error is within target (search)',
+  });
+}
+
 function finish(n0, zChecked, sd, margin, N) {
   let n = n0;
   if (N) n = n0 / (1 + (n0 - 1) / N);
   n = Math.ceil(Math.round(n * 1e9) / 1e9);
   if (N) n = Math.min(n, N);
   n = Math.max(n, 1);
-  const found = searchSampleSize(zChecked.value, sd, margin, N || null);
+  const found = searchSampleSize(zChecked.check, sd, margin, N || null);
   return {
     n, n0: Math.ceil(Math.round(n0 * 1e9) / 1e9), z: zChecked,
-    check: checked(n, found, {
-      tol: EPS,
-      method: 'closed-form formula with finite-population correction',
-      checkMethod: 'smallest whole n whose margin of error is within target (search)',
-    }),
+    check: compareSampleSize(n, found),
   };
 }
 
@@ -71,6 +78,7 @@ export function sampleSizeMean({ confidence = 0.95, margin, sd, population = nul
   checkConfidence(confidence); checkPopulation(population);
   need(isNum(margin) && margin > 0, 'Margin of error must be a number greater than 0, in the same units as your data (for example 2 points).');
   need(isNum(sd) && sd > 0, 'Standard deviation must be a number greater than 0 (use an estimate from a pilot study or earlier research).');
+  need(margin / sd >= MIN_MARGIN, MIN_MSG.replace('Margin of error must be at least 0.0001 (±0.01%)', 'Margin of error must be at least 0.0001 times the standard deviation'));
   const z = zFor(confidence);
   const n0 = (z.value * sd / margin) ** 2;
   return finish(n0, z, sd, margin, population);

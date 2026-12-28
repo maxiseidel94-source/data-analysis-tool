@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sampleSizeProportion, sampleSizeMean, marginOfError, proportionCI,
-  meanCI, allocate, adjustForResponse } from '../src/planning.js';
+  meanCI, allocate, adjustForResponse, compareSampleSize } from '../src/planning.js';
 
 const near = (a, b, tol) => assert.ok(Math.abs(a - b) <= tol, `${a} vs ${b}`);
 
@@ -95,4 +95,16 @@ test('invalid inputs throw plain-language RangeError', () => {
   ];
   for (const f of bad) assert.throws(f, (e) => e instanceof RangeError && e.message.length > 20);
   assert.throws(() => sampleSizeProportion({ margin: 0 }), /Margin of error must be between 0 and 1/);
+});
+test('sample-size check is exact even for huge n', () => {
+  assert.equal(compareSampleSize(1e12, 1e12).ok, true);
+  assert.equal(compareSampleSize(1e12, 1e12 + 1).ok, false);
+  assert.equal(compareSampleSize(385, 386).ok, false);
+  const r = sampleSizeProportion({ margin: 0.0001 });
+  assert.equal(r.check.ok, true);
+  assert.equal(r.check.value, r.check.check);
+});
+test('tiny margins are rejected', () => {
+  assert.throws(() => sampleSizeProportion({ margin: 0.00001 }), (e) => e instanceof RangeError && /at least 0\.0001/.test(e.message));
+  assert.throws(() => sampleSizeMean({ margin: 0.0001, sd: 10 }), RangeError);
 });
