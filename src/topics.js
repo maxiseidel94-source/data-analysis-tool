@@ -97,6 +97,8 @@ export function validateCatalogue(cat = CATALOGUE, verified = VERIFIED, { minTop
         }
         if (q.wordingDe !== undefined && !isText(q.wordingDe)) out.push(`${id}: standardQuestion.wordingDe is empty (leave it out if there is none).`);
         checkLink(id, 'standardQuestion.document', q.document);
+        if (q.wordingDe !== undefined) checkLink(id, 'standardQuestion.documentDe', q.documentDe);
+        else if (q.documentDe !== undefined) out.push(`${id}: standardQuestion.documentDe needs a wordingDe (or remove it).`);
       }
     } else if (q === undefined) {
       out.push(`${id}: standardQuestion is missing (use null if there is none).`);
@@ -141,7 +143,7 @@ export function cardBlocks(topic, verified = VERIFIED, cat = CATALOGUE) {
   const std = { heading: 'Standardised question' };
   if (q) {
     std.rows = [['Wording', q.wording]];
-    if (q.wordingDe) std.rows.push(['German wording', q.wordingDe]);
+    if (q.wordingDe) std.rows.push(['German wording', q.wordingDe], ['German questionnaire', q.documentDe]);
     std.rows.push(['Answer scale', q.scale], ['Source', `${q.survey}, ${q.year}, item ${q.item}`], ['Questionnaire link', q.document]);
   } else {
     std.note = 'No standard survey question: this topic uses official statistics.';
@@ -158,6 +160,6 @@ export function cardBlocks(topic, verified = VERIFIED, cat = CATALOGUE) {
         rows: topic.sources.map((s) => [s.name, s.publisher, s.coverage, ACCESS[s.access] || s.access, s.url, verifiedDate(s.url, verified) || 'not checked yet']),
       },
     },
-    { note: topic.notes },
+    { heading: 'Notes', note: topic.notes },
   ];
 }

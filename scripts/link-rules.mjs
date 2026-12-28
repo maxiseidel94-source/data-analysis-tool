@@ -32,6 +32,7 @@ export function allLinks(cat) {
   for (const t of cat.topics) {
     for (const s of t.sources ?? []) add(s.url, t.id);
     add(t.standardQuestion?.document, t.id);
+    add(t.standardQuestion?.documentDe, t.id);
   }
   return [...map].map(([url, topicIds]) => ({ url, topicIds }));
 }

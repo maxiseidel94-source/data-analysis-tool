@@ -150,10 +150,10 @@ test('real catalogue shape and ANALYSES', () => {
   assert.deepEqual(Object.keys(ANALYSES), ['describe', 'frequencies', 'crosstab', 'groupMeans']);
 });
 
-test('cardBlocks: six headings in order with standard question', () => {
+test('cardBlocks: six headings in order, last is Notes with standard question', () => {
   const t = topic(); const fx = fixture();
   const b = cardBlocks(t, fxV(), fx);
-  assert.deepEqual(b.map((x) => x.heading), ['Topic: Lebenszufriedenheit', 'Standardised question', 'Variables you need', 'Suggested analyses', 'Data sources', undefined]);
+  assert.deepEqual(b.map((x) => x.heading), ['Topic: Lebenszufriedenheit', 'Standardised question', 'Variables you need', 'Suggested analyses', 'Data sources', 'Notes']);
   assert.ok(b[5].note.includes('Compare countries'));
   assert.deepEqual(b[0].rows[1], ['Research question', t.researchQuestion]);
   const sq = Object.fromEntries(b[1].rows);
@@ -165,6 +165,33 @@ test('cardBlocks: six headings in order with standard question', () => {
   assert.equal(b[4].table.rows[0][3], 'Free with registration');
   assert.equal(b[4].table.rows[1][3], 'On request');
   assert.equal(b[4].table.rows[0][5], DATE);
+});
+
+test('validator: documentDe is required, https and verified when wordingDe is present', () => {
+  const base = topic().standardQuestion;
+  const mk = (extra) => topic({ standardQuestion: { ...base, wordingDe: 'Wie zufrieden sind Sie?', ...extra } });
+  const run = (t, v) => problems([t, topic2()], v, OPTS);
+  const ok = mk({ documentDe: U('de-doc') });
+  assert.deepEqual(run(ok, { ...fxV(), [U('de-doc')]: DATE }), []);
+  assert.ok(run(mk({}), fxV()).some((p) => p.includes('documentDe')));
+  assert.ok(run(mk({ documentDe: 'http://example.org/x' }), fxV()).some((p) => p.includes('documentDe') && p.includes('https')));
+  assert.ok(run(ok, fxV()).some((p) => p.includes('documentDe') && p.includes('last checked')));
+  const noDe = topic({ standardQuestion: { ...base, documentDe: U('de-doc') } });
+  assert.ok(run(noDe, { ...fxV(), [U('de-doc')]: DATE }).some((p) => p.includes('documentDe')));
+});
+
+test('cardBlocks: German questionnaire row follows the German wording', () => {
+  const de = topic({ standardQuestion: { ...topic().standardQuestion, wordingDe: 'Wie zufrieden sind Sie?', documentDe: U('de-doc') } });
+  const labels = cardBlocks(de, fxV())[1].rows.map((r) => r[0]);
+  const i = labels.indexOf('German wording');
+  assert.equal(labels[i + 1], 'German questionnaire');
+  assert.deepEqual(cardBlocks(de, fxV())[1].rows[i + 1], ['German questionnaire', U('de-doc')]);
+});
+
+test('cardBlocks: source rows contain the url as plain text', () => {
+  const t = topic();
+  const rows = cardBlocks(t, fxV(), fixture())[4].table.rows;
+  t.sources.forEach((s, i) => assert.equal(rows[i][4], s.url));
 });
 
 test('cardBlocks: German wording shown when present, null question note, not checked yet', () => {

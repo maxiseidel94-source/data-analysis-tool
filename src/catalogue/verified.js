@@ -64,6 +64,7 @@ export const VERIFIED = {
   "https://ess.sikt.no/en/datafile/242aaa39-3bbb-40f5-98bf-bfb1ce53d8ef": "2026-12-28",
   "https://ess.sikt.no/en/datafile/f37d014a-6958-42d4-b03b-17c29e481d3d": "2026-12-28",
   "https://ess.sikt.no/en/datafile/ffc43f48-e15a-4a1c-8813-47eda377c355": "2026-12-28",
+  "https://stessrelpubprodwe.blob.core.windows.net/data/round11/fieldwork/germany/ESS11_questionnaires_DE.pdf": "2026-12-28",
   "https://www.bundeswahlleiterin.de/en/bundestagswahlen/2025/ergebnisse/bund-99.html": "2026-12-28",
   "https://www.destatis.de/EN/Themes/Economy/Prices/Construction-Prices-And-Real-Property-Prices/Tables/House-price-index-building-land.html": "2026-12-28",
   "https://www.destatis.de/EN/Themes/Labour/Earnings/GenderPayGap/Tables/ugpg-01-by-territory-gpg.html": "2026-12-28",

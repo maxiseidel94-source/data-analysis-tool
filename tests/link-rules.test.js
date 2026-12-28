@@ -36,6 +36,11 @@ test('allLinks de-duplicates and includes document urls', () => {
   assert.deepEqual(byUrl['https://x.org/doc'], ['a', 'c']);
 });
 
+test('allLinks includes documentDe', () => {
+  const cat = { topics: [{ id: 'a', sources: [], standardQuestion: { document: 'https://x.org/doc', documentDe: 'https://x.org/de' } }] };
+  assert.deepEqual(allLinks(cat).map((l) => l.url).sort(), ['https://x.org/de', 'https://x.org/doc']);
+});
+
 test('updatedVerified changes only ok urls', () => {
   const old = { 'https://a/': '2026-01-01', 'https://b/': '2026-01-02', 'https://c/': '2026-01-03' };
   const out = updatedVerified(old, [

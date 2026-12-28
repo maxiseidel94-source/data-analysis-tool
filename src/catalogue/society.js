@@ -6,6 +6,8 @@
 
 const ESS11_Q = 'https://www.europeansocialsurvey.org/sites/default/files/2024-01/ESS%20Round%2011%20Source%20Questionnaire_FINAL_Alert%2004.pdf';
 
+const ESS11_DE = 'https://stessrelpubprodwe.blob.core.windows.net/data/round11/fieldwork/germany/ESS11_questionnaires_DE.pdf';
+
 const ESS11_DATA = {
   name: 'European Social Survey Round 11 (integrated data file)',
   publisher: 'ESS ERIC (data portal run by Sikt)',
@@ -45,6 +47,7 @@ export default [
     standardQuestion: {
       wording: 'All things considered, how satisfied are you with your life as a whole nowadays? Please answer using this card, where 0 means extremely dissatisfied and 10 means extremely satisfied.',
       wordingDe: 'Wie zufrieden sind Sie - alles in allem - mit Ihrem gegenwärtigen Leben? Bitte antworten Sie anhand von Liste 11. 0 bedeutet äußerst unzufrieden und 10 äußerst zufrieden.',
+      documentDe: ESS11_DE,
       scale: '0 Extremely dissatisfied … 10 Extremely satisfied',
       item: 'B27',
       ...ESS11,
@@ -74,6 +77,7 @@ export default [
     standardQuestion: {
       wording: 'Taking all things together, how happy would you say you are? Please use this card.',
       wordingDe: 'Alles in allem betrachtet, was würden Sie sagen, wie glücklich sind Sie? Bitte sagen Sie es mir anhand von Liste 20.',
+      documentDe: ESS11_DE,
       scale: '0 Extremely unhappy … 10 Extremely happy',
       item: 'C1',
       ...ESS11,
@@ -98,6 +102,7 @@ export default [
     standardQuestion: {
       wording: 'Using this card, generally speaking, would you say that most people can be trusted, or that you can’t be too careful in dealing with people? Please tell me on a score of 0 to 10, where 0 means you can’t be too careful and 10 means that most people can be trusted.',
       wordingDe: 'Bitte benutzen Sie jetzt Liste 2. Ganz allgemein gesprochen: Glauben Sie, dass man den meisten Menschen vertrauen kann, oder dass man im Umgang mit anderen Menschen nicht vorsichtig genug sein kann? Bitte sagen Sie es mir anhand dieser Skala von 0 bis 10. 0 bedeutet, dass man nicht vorsichtig genug sein kann, und 10 bedeutet, dass man den meisten Menschen vertrauen kann.',
+      documentDe: ESS11_DE,
       scale: '0 You can’t be too careful … 10 Most people can be trusted',
       item: 'A4',
       ...ESS11,
@@ -126,6 +131,7 @@ export default [
     standardQuestion: {
       wording: 'Using this card, please tell me on a score of 0-10 how much you personally trust each of the institutions I read out. 0 means you do not trust an institution at all, and 10 means you have complete trust. Firstly… …[country]’s parliament?',
       wordingDe: 'Bitte benutzen Sie Liste 9 und sagen Sie mir zu jeder öffentlichen Einrichtung oder Personengruppe, die ich Ihnen nenne, wie sehr Sie persönlich jeder einzelnen davon vertrauen. Verwenden Sie dazu diese Skala von 0 bis 10. 0 bedeutet, dass Sie dieser Einrichtung oder Personengruppe überhaupt nicht vertrauen, und 10 bedeutet, dass Sie ihr voll und ganz vertrauen. Wie ist das mit... ...dem Bundestag?',
+      documentDe: ESS11_DE,
       scale: '0 No trust at all … 10 Complete trust',
       item: 'B6',
       ...ESS11,
@@ -150,6 +156,7 @@ export default [
     standardQuestion: {
       wording: 'How interested would you say you are in politics – are you…',
       wordingDe: 'Wie sehr interessieren Sie sich für Politik? Sind Sie...',
+      documentDe: ESS11_DE,
       scale: 'very interested, quite interested, hardly interested, or, not at all interested?',
       item: 'B1',
       ...ESS11,
@@ -174,6 +181,7 @@ export default [
     standardQuestion: {
       wording: 'Some people don’t vote nowadays for one reason or another. Did you vote in the last [country] national election in [month/year]?',
       wordingDe: 'Manche Menschen gehen heutzutage aus verschiedenen Gründen nicht zur Wahl. Wie ist das bei Ihnen? Haben Sie bei der letzten Bundestagswahl im September 2021 gewählt?',
+      documentDe: ESS11_DE,
       scale: 'Yes · No · Not eligible to vote',
       item: 'B13',
       ...ESS11,
@@ -214,6 +222,7 @@ export default [
     standardQuestion: {
       wording: 'And on the whole, how satisfied are you with the way democracy works in [country]? Still use this card.',
       wordingDe: 'Und wie zufrieden sind Sie - alles in allem - mit der Art und Weise, wie die Demokratie in Deutschland funktioniert? Bitte sagen Sie es mir noch einmal anhand von Liste 11.',
+      documentDe: ESS11_DE,
       scale: '0 Extremely dissatisfied … 10 Extremely satisfied',
       item: 'B30',
       ...ESS11,
@@ -238,6 +247,7 @@ export default [
     standardQuestion: {
       wording: 'Would you say it is generally bad or good for [country]’s economy that people come to live here from other countries? Please use this card.',
       wordingDe: 'Was würden Sie sagen, ist es im Allgemeinen gut oder schlecht für die deutsche Wirtschaft, dass Zuwanderer hierher kommen? Bitte benutzen Sie Liste 17.',
+      documentDe: ESS11_DE,
       scale: '0 Bad for the economy … 10 Good for the economy',
       item: 'B43',
       ...ESS11,

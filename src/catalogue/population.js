@@ -6,6 +6,8 @@
 
 const ESS11_Q = 'https://www.europeansocialsurvey.org/sites/default/files/2024-01/ESS%20Round%2011%20Source%20Questionnaire_FINAL_Alert%2004.pdf';
 
+const ESS11_DE = 'https://stessrelpubprodwe.blob.core.windows.net/data/round11/fieldwork/germany/ESS11_questionnaires_DE.pdf';
+
 const ESS11_DATA = {
   name: 'European Social Survey Round 11 (integrated data file)',
   publisher: 'ESS ERIC (data portal run by Sikt)',
@@ -44,6 +46,7 @@ export default [
     standardQuestion: {
       wording: 'Including yourself, how many people – including children – live here regularly as members of this household?',
       wordingDe: 'Wie viele Personen leben ständig in diesem Haushalt, Sie selbst eingeschlossen? Denken Sie dabei bitte auch an alle im Haushalt lebenden Kinder.',
+      documentDe: ESS11_DE,
       scale: 'Answer: a number (people)',
       item: 'F1',
       ...ESS11,
@@ -72,6 +75,7 @@ export default [
     standardQuestion: {
       wording: 'Were you born in [country]?',
       wordingDe: 'Sind Sie in Deutschland geboren?',
+      documentDe: ESS11_DE,
       scale: 'Yes · No',
       item: 'C21',
       ...ESS11,
