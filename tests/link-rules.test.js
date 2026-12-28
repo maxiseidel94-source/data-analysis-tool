@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { classify, allLinks, updatedVerified, renderVerified } from '../scripts/link-rules.mjs';
+import { classify, eurostatApiUrl, isManualOnly, allLinks, updatedVerified, renderVerified } from '../scripts/link-rules.mjs';
 
 test('classify: same site across subdomains is ok', () => {
   assert.equal(classify({ status: 200, startUrl: 'https://www.destatis.de/a', finalUrl: 'https://www-genesis.destatis.de/b' }), 'ok');
@@ -62,4 +62,29 @@ test('renderVerified round-trips and sorts keys', async () => {
   assert.deepEqual(mod.VERIFIED, obj);
   const empty = await import('data:text/javascript,' + encodeURIComponent(renderVerified({})));
   assert.deepEqual(empty.VERIFIED, {});
+});
+
+test('classify: a cross-site redirect fails even when the final status is 401/403/429', () => {
+  for (const status of [401, 403, 429]) {
+    assert.equal(classify({ status, startUrl: 'https://www.destatis.de/a', finalUrl: 'https://example.com/login' }), 'failed');
+  }
+  assert.equal(classify({ status: 403, startUrl: 'https://www.destatis.de/a', finalUrl: 'https://www-genesis.destatis.de/b' }), 'manual');
+});
+
+test('eurostatApiUrl: derives the data API address from a Data Browser link', () => {
+  const api = (c) => `https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/${c}?lastTimePeriod=1&format=JSON`;
+  assert.equal(eurostatApiUrl('https://ec.europa.eu/eurostat/databrowser/view/ilc_pw15/default/table?lang=en'), api('ilc_pw15'));
+  assert.equal(eurostatApiUrl('https://ec.europa.eu/eurostat/databrowser/view/ILC_PW15/default/table'), api('ilc_pw15'));
+  assert.equal(eurostatApiUrl('https://ec.europa.eu/eurostat/databrowser/view/nrg_pc_204'), api('nrg_pc_204'));
+  assert.equal(eurostatApiUrl('https://www.destatis.de/en/x'), null);
+  assert.equal(eurostatApiUrl('https://ec.europa.eu/eurostat/web/main/data/database'), null);
+  assert.equal(eurostatApiUrl('not a url'), null);
+});
+
+test('isManualOnly: ess.sikt.no pages are always checked by hand', () => {
+  assert.equal(isManualOnly('https://ess.sikt.no/en/datafile/abc'), true);
+  assert.equal(isManualOnly('https://ESS.sikt.no/en/'), true);
+  assert.equal(isManualOnly('https://sikt.no/'), false);
+  assert.equal(isManualOnly('https://www.destatis.de/'), false);
+  assert.equal(isManualOnly('nonsense'), false);
 });

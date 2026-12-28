@@ -12,13 +12,33 @@ function site(url) {
 /** 'ok' | 'failed' | 'manual' for one checked link. */
 export function classify({ status, startUrl, finalUrl, error } = {}) {
   if (error) return 'failed';
+  if (typeof status !== 'number') return 'failed';
+  const a = site(startUrl);
+  const b = site(finalUrl ?? startUrl);
+  if (a === null || a !== b) return 'failed'; // a redirect to another site always fails, whatever the status
   if (status === 401 || status === 403 || status === 429) return 'manual';
-  if (typeof status === 'number' && status >= 200 && status < 300) {
-    const a = site(startUrl);
-    const b = site(finalUrl ?? startUrl);
-    return a !== null && a === b ? 'ok' : 'failed';
+  return status >= 200 && status < 300 ? 'ok' : 'failed';
+}
+
+/** Eurostat Data Browser link -> address of the same dataset in the data API (which gives a real 404 for unknown codes), or null. */
+export function eurostatApiUrl(url) {
+  try {
+    const u = new URL(url);
+    if (u.hostname.toLowerCase() !== 'ec.europa.eu') return null;
+    const m = u.pathname.match(/^\/eurostat\/databrowser\/view\/([A-Za-z0-9_]+)(?:\/|$)/);
+    return m ? `https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/${m[1].toLowerCase()}?lastTimePeriod=1&format=JSON` : null;
+  } catch {
+    return null;
   }
-  return 'failed';
+}
+
+/** Pages a script cannot judge (ess.sikt.no is a JavaScript app that answers 200 for any address). */
+export function isManualOnly(url) {
+  try {
+    return new URL(url).hostname.toLowerCase() === 'ess.sikt.no';
+  } catch {
+    return false;
+  }
 }
 
 /** Unique source and questionnaire-document links with the topics that use them. */
