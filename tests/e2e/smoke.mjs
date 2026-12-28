@@ -54,6 +54,7 @@ const go = async (id) => {
 
 await page.goto(base);
 await page.waitForFunction(() => window.__appStarted === true);
+await go('plan'); // the app opens on the optional Topic step
 
 await step('Plan: sample size with defaults is 385, checked', async () => {
   await page.click('#ss-calc');

@@ -23,7 +23,7 @@ export function render(ctx) {
   const overview = ctx.steps.filter((s) => s.id !== 'report').map((s) => {
     const st = s.mod.status(ctx);
     return h('li', {}, h('span', { class: `dot ${st}`, 'aria-hidden': 'true' }), ` ${s.label}: `,
-      st === 'empty' ? 'nothing yet' : st === 'warn' ? 'done, but something needs attention' : 'done');
+      st === 'optional' ? 'optional, no topic chosen' : st === 'empty' ? 'nothing yet' : st === 'warn' ? 'done, but something needs attention' : 'done');
   });
   const notesField = field({ id: 'notes', label: 'Your conclusions and notes (optional)', kind: 'textarea', rows: 6, placeholder: 'What did you find out? What should readers keep in mind?' });
   notesField.querySelector('textarea').addEventListener('input', (e) => { ctx.state.notes = e.target.value; });

@@ -34,6 +34,7 @@ body { margin: 0; font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif;
 .step-status { font-size: .78em; color: var(--muted); font-weight: 400; }
 .dot { display: inline-block; width: .85em; height: .85em; border-radius: 50%; border: 2px solid #8a98a6; background: #fff; vertical-align: middle; }
 .dot.done { background: var(--ok); border-color: var(--ok); }
+.dot.optional { border-style: dashed; }
 .dot.warn { background: #e0a100; border-color: #a87700; }
 main { padding: 1.2em 2em 4em; max-width: 1100px; width: 100%; }
 main:focus { outline: none; }
@@ -172,3 +173,11 @@ a.download { font-weight: 700; color: var(--accent-dark); }
   .layout { display: block; }
 }
 .result .grid td { white-space: nowrap; }
+
+/* topic step */
+.topic-list { list-style: none; margin: 0 0 1em; padding: 0; display: flex; flex-direction: column; gap: .4em; }
+.topic-btn { width: 100%; text-align: left; font: inherit; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: var(--radius); padding: .5em .8em; cursor: pointer; }
+.topic-btn:hover, .topic-btn[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); }
+.topic-card h3 { margin: 1em 0 .3em; font-size: 1.05em; }
+.topic-card .sources { padding-left: 1.2em; }
+#area-list button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); }

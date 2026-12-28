@@ -12,6 +12,8 @@ export const GLOSSARY = {
   'outlier': 'A value far away from the others, such as an age of 250. It may be a typing error or a real extreme case, so look before removing it.',
   'stratified sample': 'You split the population into groups (like age bands) and sample from each group. This makes sure every group is represented.',
   'response rate': 'The share of people you contacted who actually answered. Example: 120 answers from 400 invitations is 30%.',
+  'standardised question': 'A survey question that was written and tested by experts and is used word for word in big surveys. Using the same wording lets you compare your results with theirs.',
+  'official statistics': 'Numbers collected and published by public bodies such as Destatis or Eurostat, for example counts from registers or large surveys. You download the tables instead of asking people yourself.',
   'check status': 'Key numbers are calculated twice, by two different methods. ✓ checked means the two calculations agree – it does not check whether the data itself is right (check your data in the Clean step), ⚠ means they differ and the number needs a second look, "not checked" means no second calculation was made.',
   'missing value': 'An empty answer or a placeholder like "n/a" or "-". Missing values are left out of calculations, not counted as zero.',
   'duplicate': 'A row that appears more than once with the same content, for example the same person entered twice. Duplicates can make results look more certain than they are.',

@@ -2,6 +2,8 @@
 import { History } from './clean.js';
 import { sectionHTML, fullReportHTML } from './report.js';
 import { h, initPopover, info, button } from './ui/dom.js';
+import * as topics from './ui/topics.js';
+import { getTopic } from './topics.js';
 import * as plan from './ui/plan.js';
 import * as collect from './ui/collect.js';
 import * as clean from './ui/clean.js';
@@ -10,6 +12,7 @@ import * as analyse from './ui/analyse.js';
 import * as report from './ui/report-step.js';
 
 const STEPS = [
+  { id: 'topic', label: 'Topic', mod: topics },
   { id: 'plan', label: 'Plan', mod: plan },
   { id: 'collect', label: 'Collect', mod: collect },
   { id: 'clean', label: 'Clean', mod: clean },
@@ -18,11 +21,12 @@ const STEPS = [
   { id: 'report', label: 'Report', mod: report },
 ];
 
-const STATUS_TEXT = { empty: 'not started', done: 'done', warn: 'needs attention' };
+const STATUS_TEXT = { empty: 'not started', optional: 'optional', done: 'done', warn: 'needs attention' };
 
 /** All app state lives here. */
 const state = {
-  step: 'plan',
+  step: 'topic',
+  topic: null,            // chosen topic id (optional first step)
   history: null,          // History of the loaded Dataset (undo log)
   source: null,           // { name, warnings: string[] }
   planResults: {},        // tab id → result block(s)
@@ -60,7 +64,14 @@ const ctx = {
   go(step) { state.step = step; render({ focusHeading: true }); },
   rerender() { render({ keepFocus: true }); },
   refreshNav() { renderNav(); },
-  sections() { return STEPS.map((s) => s.mod.section(ctx)); },
+  /** Choose a topic (or null to clear it). */
+  setTopic(id) {
+    const t = id ? getTopic(id) : null;
+    state.topic = t ? t.id : null;
+    ctx.flash(t ? `Topic chosen: ${t.title}` : 'Topic cleared.');
+    ctx.rerender();
+  },
+  sections() { return STEPS.map((s) => s.mod.section(ctx)).filter(Boolean); },
   /** Change log with Undo, shared by Collect, Clean and Process. */
   changeLog() {
     const log = state.history ? state.history.log : [];
@@ -93,7 +104,8 @@ function download(html, filename, area) {
 }
 
 function exportSection(stepId, area) {
-  const s = STEPS.find((x) => x.id === stepId).mod.section(ctx);
+  const s = STEPS.find((x) => x.id === stepId).mod.section(ctx)
+    || { title: 'Topic and question', blocks: [{ heading: 'No topic chosen', note: 'No topic was chosen in the Topic step.' }] };
   download(sectionHTML(s.title, s.blocks), `${stepId}-section.html`, area);
 }
 
@@ -106,7 +118,9 @@ ctx.fullReport = fullReport;
 
 function renderNav() {
   const nav = document.getElementById('steps');
-  nav.replaceChildren(...STEPS.map((s, i) => {
+  let n = 0; // the optional Topic step is not numbered; the six steps keep 1–6
+  nav.replaceChildren(...STEPS.map((s) => {
+    const num = s.id === 'topic' ? '' : `${++n}. `;
     const st = s.mod.status(ctx);
     return h('li', {},
       h('button', {
@@ -114,7 +128,7 @@ function renderNav() {
         'aria-current': state.step === s.id ? 'step' : null, onclick: () => ctx.go(s.id),
       },
       h('span', { class: `dot ${st}`, 'aria-hidden': 'true' }),
-      h('span', { class: 'step-name' }, `${i + 1}. ${s.label}`),
+      h('span', { class: 'step-name' }, `${num}${s.label}`),
       h('span', { class: 'sr-only' }, ` (${STATUS_TEXT[st]})`),
       h('span', { class: 'step-status', 'aria-hidden': 'true' }, STATUS_TEXT[st])));
   }));
